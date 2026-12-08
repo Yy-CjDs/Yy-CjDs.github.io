@@ -3,342 +3,470 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#05070e">
-<title>圣诞与新年</title>
-<meta name="description" content="一个小站，几扇门。里面有会炸开的粒子圣诞树，还有正在筹备的烟花与留言墙。">
+<meta name="theme-color" content="#05070d">
+<title>我们的小屋</title>
+<meta name="description" content="一张桌子，几件属于我们的东西。">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{height:100%}
+  html,body{height:100%;background:#05070d;overflow:hidden}
   body{
-    background:#05070e;color:#dfe8f5;overflow-x:hidden;
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
   }
-  #cv{position:fixed;left:0;top:0;width:100%;height:100%;z-index:0;display:block}
+  .scene{display:block;width:100vw;height:100vh}
+  #sceneB{display:none}
 
-  main{
-    position:relative;z-index:2;min-height:100%;
-    max-width:960px;margin:0 auto;padding:14vh 26px 12vh;
-    display:flex;flex-direction:column;justify-content:center;
-    transition:opacity .55s ease,transform .55s ease;
-  }
-  body.leaving main{opacity:0;transform:translateY(-14px)}
+  .obj{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .obj .glow{opacity:0;transition:opacity .38s ease}
+  .obj:hover .glow,.obj:active .glow{opacity:1}
+  .hit{fill:transparent}
 
-  .eyebrow{
-    font-size:11px;letter-spacing:.44em;color:rgba(190,205,225,.52);
-    text-transform:uppercase;margin-bottom:22px;
-  }
-  h1{
-    font-size:clamp(34px,7.2vw,62px);font-weight:600;line-height:1.18;
-    letter-spacing:.06em;
-    background:linear-gradient(96deg,#fff8e6 0%,#ffd77f 42%,#f0a93c 78%,#ffdf9c 100%);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(0 0 22px rgba(255,190,90,.16));
-  }
-  .sub{
-    margin-top:16px;font-size:clamp(13px,3.4vw,15px);line-height:1.9;
-    letter-spacing:.1em;color:rgba(203,217,238,.6);
-  }
+  .light{transition:opacity .75s ease}
+  .deskLayer{transition:filter .75s ease}
+  .scene.lampoff .light{opacity:0}
+  .scene.lampoff .deskLayer{filter:brightness(.42) saturate(.75)}
+  .scene.lampoff .obj{filter:brightness(.62)}
 
-  .cards{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
-    margin-top:clamp(32px,5vw,52px);
-  }
-  .card{
-    position:relative;display:flex;flex-direction:column;
-    padding:22px 20px 20px;border-radius:18px;
-    background:rgba(255,255,255,.045);
-    border:1px solid rgba(255,255,255,.1);
-    text-decoration:none;color:inherit;overflow:hidden;
-    transition:transform .35s cubic-bezier(.2,.8,.3,1),border-color .35s,background .35s,box-shadow .35s;
-    animation:rise .8s cubic-bezier(.2,.8,.3,1) both;
-  }
-  .card:nth-child(1){animation-delay:.12s}
-  .card:nth-child(2){animation-delay:.22s}
-  .card:nth-child(3){animation-delay:.32s}
-  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  .ttl{font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600}
+  .sub,.hint,.calLabel,.calUnit{font-family:"PingFang SC","Microsoft YaHei",sans-serif}
+  .dayNum{font-family:Georgia,"Songti SC",serif;font-weight:600}
 
-  .card.live{border-color:rgba(255,214,106,.28)}
-  .card.live::after{
-    content:"";position:absolute;inset:0;border-radius:18px;pointer-events:none;
-    background:radial-gradient(120% 90% at 50% 0%,rgba(255,214,106,.16),transparent 62%);
-    opacity:0;transition:opacity .35s;
-  }
-  .card.live:hover,.card.live:active{
-    transform:translateY(-5px);border-color:rgba(255,214,106,.66);
-    background:rgba(255,214,106,.07);
-    box-shadow:0 14px 40px -12px rgba(255,190,80,.34);
-  }
-  .card.live:hover::after{opacity:1}
-
-  .card.soon{opacity:.44}
-  .card.soon:hover{transform:none}
-
-  .tag{
-    position:absolute;top:14px;right:15px;font-size:10px;letter-spacing:.16em;
-    padding:3px 8px;border-radius:999px;
-  }
-  .card.live .tag{color:#ffe4a6;background:rgba(255,214,106,.14);border:1px solid rgba(255,214,106,.34)}
-  .card.soon .tag{color:rgba(203,217,238,.7);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
-
-  .ic{width:30px;height:30px;margin-bottom:26px;color:#ffd676;stroke:currentColor;fill:none;
-      stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
-  .card.soon .ic{color:rgba(203,217,238,.8)}
-
-  .ct{font-size:15.5px;font-weight:600;letter-spacing:.05em;margin-bottom:9px}
-  .cd{font-size:12.5px;line-height:1.75;color:rgba(196,211,232,.56);letter-spacing:.04em}
-
-  footer{
-    margin-top:clamp(38px,6vw,64px);font-size:11px;letter-spacing:.16em;
-    color:rgba(160,178,205,.34);animation:rise .8s .42s cubic-bezier(.2,.8,.3,1) both;
+  .dust{animation:dustFloat 10s linear infinite;will-change:opacity}
+  @keyframes dustFloat{
+    0%{opacity:0}
+    18%{opacity:.7}
+    72%{opacity:.42}
+    100%{opacity:0}
   }
 
-  @media(max-width:760px){
-    main{padding:12vh 20px 10vh}
-    .cards{grid-template-columns:1fr;gap:11px}
-    .card{flex-direction:row;align-items:center;padding:17px 16px;border-radius:16px}
-    .ic{width:24px;height:24px;margin:0 16px 0 0;flex:0 0 auto}
-    .ct{margin:0 0 4px}
-    .card .tx{display:flex;flex-direction:column;padding-right:44px}
-    .tag{top:auto;bottom:14px;right:14px}
+  .toast{
+    position:fixed;left:50%;bottom:8%;transform:translate(-50%,12px);
+    opacity:0;transition:opacity .38s ease,transform .38s ease;
+    background:rgba(19,25,36,.88);border:1px solid rgba(255,214,140,.2);
+    color:#ffe7bd;padding:11px 20px;border-radius:999px;
+    font-size:13.5px;line-height:1.5;letter-spacing:.06em;
+    backdrop-filter:blur(8px);pointer-events:none;z-index:9;
+    max-width:80vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-aspect-ratio: 1/1){
+    #sceneA{display:none}
+    #sceneB{display:block}
+    .toast{bottom:6%;font-size:12.5px;padding:10px 18px}
   }
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
 
-<main>
-  <p class="eyebrow">2026 · Winter</p>
-  <h1>圣诞与新年</h1>
-  <p class="sub">一个小站，几扇门。挑一扇推开就行。</p>
+<svg id="defs" width="0" height="0" aria-hidden="true" style="position:absolute;left:0;top:0;width:0;height:0">
+  <defs>
+    <linearGradient id="gWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#070b14"/>
+      <stop offset="0.55" stop-color="#0f1725"/>
+      <stop offset="1" stop-color="#19212f"/>
+    </linearGradient>
+    <linearGradient id="gDesk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3b2517"/>
+      <stop offset="0.3" stop-color="#2d1b11"/>
+      <stop offset="1" stop-color="#170d07"/>
+    </linearGradient>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0" stop-color="#050f21"/>
+      <stop offset="0.6" stop-color="#0c2340"/>
+      <stop offset="1" stop-color="#1b3a5c"/>
+    </linearGradient>
+    <linearGradient id="gGold">
+      <stop offset="0" stop-color="#fff8e6"/>
+      <stop offset="0.5" stop-color="#ffd580"/>
+      <stop offset="1" stop-color="#eda244"/>
+    </linearGradient>
+    <linearGradient id="gBrass" x1="0" y1="0" x2="0.7" y2="1">
+      <stop offset="0" stop-color="#d8b273"/>
+      <stop offset="0.45" stop-color="#a8834a"/>
+      <stop offset="1" stop-color="#6e4f2a"/>
+    </linearGradient>
+    <linearGradient id="gPhoto" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffcf9d"/>
+      <stop offset="0.42" stop-color="#e58a6b"/>
+      <stop offset="1" stop-color="#5e4272"/>
+    </linearGradient>
+    <linearGradient id="gTreeG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1d6b46"/>
+      <stop offset="1" stop-color="#37a56d"/>
+    </linearGradient>
+    <radialGradient id="gPool">
+      <stop offset="0" stop-color="#ffdca8" stop-opacity="0.40"/>
+      <stop offset="0.45" stop-color="#ffb867" stop-opacity="0.13"/>
+      <stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gObjGlow">
+      <stop offset="0" stop-color="#ffcf8a" stop-opacity="0.26"/>
+      <stop offset="1" stop-color="#ffcf8a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gBulb">
+      <stop offset="0" stop-color="#ffe6bd" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#ffc07a" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="gVig" cx="0.5" cy="0.45" r="0.78">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="0.62" stop-color="#000" stop-opacity="0.12"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.55"/>
+    </radialGradient>
 
-  <div class="cards">
-    <a class="card live" href="tree/">
-      <span class="tag">已上线</span>
-      <svg class="ic" viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 4.5 10.2 14.2h11.6z"/>
-        <path d="M16 11.4 7.8 22.6h16.4z"/>
-        <path d="M16 19.2 6.2 27.5h19.6z"/>
-        <path d="M16 27.5v2.8"/>
-      </svg>
-      <span class="tx">
-        <span class="ct">3D 粒子圣诞树</span>
-        <span class="cd">粒子从树心炸开，缓缓长成一棵树</span>
-      </span>
-    </a>
+    <clipPath id="clipWin"><rect x="-168" y="-168" width="336" height="336"/></clipPath>
 
-    <div class="card soon">
-      <span class="tag">筹备中</span>
-      <svg class="ic" viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="2.1"/>
-        <path d="M16 3.6v5M16 23.4v5M3.6 16h5M23.4 16h5M7.4 7.4l3.5 3.5M21.1 21.1l3.5 3.5M24.6 7.4l-3.5 3.5M10.9 21.1l-3.5 3.5"/>
-      </svg>
-      <span class="tx">
-        <span class="ct">跨年烟花</span>
-        <span class="cd">跨年夜点亮，到时候再开</span>
-      </span>
-    </div>
+    <g id="obWindow">
+      <rect x="-186" y="-186" width="372" height="372" rx="10" fill="#0b1019"/>
+      <rect x="-168" y="-168" width="336" height="336" fill="url(#gSky)"/>
+      <g clip-path="url(#clipWin)">
+        <circle cx="-96" cy="-108" r="1.6" fill="#eaf2ff" opacity=".9"/>
+        <circle cx="-52" cy="-142" r="1.2" fill="#eaf2ff" opacity=".7"/>
+        <circle cx="38" cy="-118" r="1.5" fill="#eaf2ff" opacity=".8"/>
+        <circle cx="112" cy="-58" r="1.1" fill="#eaf2ff" opacity=".6"/>
+        <circle cx="-130" cy="-24" r="1.3" fill="#eaf2ff" opacity=".55"/>
+        <circle cx="18" cy="-88" r="1" fill="#eaf2ff" opacity=".5"/>
+        <circle cx="66" cy="-146" r="1.2" fill="#eaf2ff" opacity=".55"/>
+        <circle cx="-8" cy="-166" r="1" fill="#eaf2ff" opacity=".45"/>
+        <circle cx="86" cy="-96" r="27" fill="#e9effb" opacity=".95"/>
+        <circle cx="100" cy="-108" r="26" fill="#0b2140"/>
+      </g>
+      <path d="M0 -168 V168 M-168 0 H168" stroke="#0b1019" stroke-width="9"/>
+      <rect x="-202" y="168" width="404" height="15" rx="4" fill="#1b2432"/>
+      <rect x="-202" y="183" width="404" height="6" rx="3" fill="#0a0e15" opacity=".8"/>
+    </g>
 
-    <div class="card soon">
-      <span class="tag">筹备中</span>
-      <svg class="ic" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="4.6" y="8.6" width="22.8" height="15.4" rx="2.4"/>
-        <path d="M5.4 10.4 16 18.2l10.6-7.8"/>
-      </svg>
-      <span class="tx">
-        <span class="ct">留言墙</span>
-        <span class="cd">给朋友留一句话，挂在树上</span>
-      </span>
-    </div>
-  </div>
+    <g id="obFrame">
+      <rect x="-108" y="-146" width="216" height="292" rx="7" fill="url(#gBrass)"/>
+      <rect x="-93" y="-131" width="186" height="262" rx="3" fill="#0c1016"/>
+      <rect x="-86" y="-124" width="172" height="248" rx="2" fill="url(#gPhoto)"/>
+      <ellipse cx="-46" cy="-74" rx="58" ry="38" fill="#fff2dc" opacity=".16"/>
+      <circle cx="-34" cy="-42" r="4.6" fill="#fff8e6" opacity=".72"/>
+      <circle cx="22" cy="-6" r="3.2" fill="#fff8e6" opacity=".55"/>
+      <circle cx="54" cy="-58" r="2.4" fill="#fff8e6" opacity=".4"/>
+    </g>
 
-  <footer>© 2026 · 会慢慢往里加东西</footer>
-</main>
+    <g id="obTree">
+      <path d="M-31 -2 h62 l-9 36 h-44 z" fill="#2a3340"/>
+      <ellipse cx="0" cy="-2" rx="31" ry="6" fill="#3b4654"/>
+      <path d="M0 -132 L-34 -58 H34 Z" fill="url(#gTreeG)"/>
+      <path d="M0 -106 L-45 -30 H45 Z" fill="url(#gTreeG)"/>
+      <path d="M0 -80 L-56 -2 H56 Z" fill="url(#gTreeG)"/>
+      <circle cx="-16" cy="-44" r="2.6" fill="#ffd76a"/>
+      <circle cx="20" cy="-62" r="2.2" fill="#ff8f7a"/>
+      <circle cx="-26" cy="-16" r="2.3" fill="#7fe0ff"/>
+      <circle cx="30" cy="-24" r="2.1" fill="#c9a3ff"/>
+      <circle cx="4" cy="-88" r="2.2" fill="#ffd76a"/>
+      <path d="M0 -148 l3.6 8.4 9 .8 -6.8 6 2 8.8 -7.8 -4.6 -7.8 4.6 2 -8.8 -6.8 -6 9 -.8 Z" fill="#ffd76a"/>
+    </g>
+
+    <g id="obCalendar">
+      <rect x="-76" y="-58" width="152" height="116" rx="5" fill="#e6ddcc"/>
+      <rect x="-76" y="-58" width="152" height="30" rx="5" fill="#b0452f"/>
+      <rect x="-76" y="-34" width="152" height="6" fill="#b0452f"/>
+      <g stroke="#2a2118" stroke-width="3" stroke-linecap="round">
+        <path d="M-46 -62 v-10"/><path d="-16 -62 v-10"/><path d="M14 -62 v-10"/><path d="M44 -62 v-10"/>
+      </g>
+    </g>
+
+    <g id="obMail">
+      <rect x="-76" y="-50" width="152" height="100" rx="4" fill="#e7dfd0"/>
+      <path d="M-76 -50 L0 6 L76 -50" fill="none" stroke="#c5bba9" stroke-width="2.4"/>
+      <path d="M-76 50 L-6 3" stroke="#c5bba9" stroke-width="2"/>
+      <path d="M76 50 L6 3" stroke="#c5bba9" stroke-width="2"/>
+      <path d="M0 14 c -6 -6 -14 -3 -14 4 c 0 6 9 11 14 15 c 5 -4 14 -9 14 -15 c 0 -7 -8 -10 -14 -4 z" fill="#c0392b" opacity=".92"/>
+    </g>
+
+    <g id="obLamp">
+      <ellipse cx="0" cy="0" rx="54" ry="13" fill="#0d1219"/>
+      <ellipse cx="0" cy="-3" rx="46" ry="10" fill="#1a212c"/>
+      <rect x="-4" y="-210" width="8" height="210" fill="#1a222e"/>
+      <circle cx="0" cy="-210" r="7" fill="#232c39"/>
+      <path d="M-58 -210 H58 L38 -272 H-38 Z" fill="#222a36"/>
+      <path d="M-52 -210 H52 L34 -266 H-34 Z" fill="#2c3644"/>
+      <ellipse cx="0" cy="-210" rx="52" ry="8" fill="#ffcf8a" opacity=".92"/>
+    </g>
+  </defs>
+</svg>
+
+<!-- ============ 横屏 ============ -->
+<svg id="sceneA" class="scene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <rect x="0" y="0" width="1200" height="470" fill="url(#gWall)"/>
+
+  <g id="pWallA">
+    <use xlink:href="#obWindow" transform="translate(250,222) scale(0.9)"/>
+  </g>
+
+  <text class="ttl" x="620" y="180" font-size="50" letter-spacing="3" fill="url(#gGold)">我 &amp; 你</text>
+  <text class="sub" x="622" y="224" font-size="15" letter-spacing="2" fill="#cbd8ea" opacity=".6">这里放着我们的小东西</text>
+  <text class="hint" x="622" y="256" font-size="12" letter-spacing="2" fill="#9fb0c8" opacity=".42">点点桌上的东西</text>
+
+  <g id="pDeskA" class="deskLayer">
+    <rect x="0" y="470" width="1200" height="250" fill="url(#gDesk)"/>
+    <rect x="0" y="470" width="1200" height="6" fill="#000" opacity=".4"/>
+    <rect x="0" y="700" width="1200" height="20" fill="#0c0705"/>
+    <g stroke="#000" stroke-width="1.3" opacity=".12">
+      <path d="M0 512 H1200"/><path d="M0 556 H1200"/><path d="M0 602 H1200"/><path d="M0 652 H1200"/>
+    </g>
+
+    <g class="light">
+      <ellipse cx="650" cy="628" rx="430" ry="112" fill="url(#gPool)"/>
+    </g>
+
+    <g class="dust" opacity=".55">
+      <circle cx="540" cy="520" r="1.5" fill="#ffd9a0" style="animation-delay:-1.4s"/>
+      <circle cx="620" cy="490" r="1.2" fill="#ffd9a0" style="animation-delay:-4.2s"/>
+      <circle cx="700" cy="540" r="1.7" fill="#ffd9a0" style="animation-delay:-7.1s"/>
+      <circle cx="780" cy="505" r="1.1" fill="#ffd9a0" style="animation-delay:-2.6s"/>
+      <circle cx="840" cy="570" r="1.4" fill="#ffd9a0" style="animation-delay:-5.8s"/>
+      <circle cx="480" cy="580" r="1.2" fill="#ffd9a0" style="animation-delay:-8.4s"/>
+      <circle cx="905" cy="520" r="1.3" fill="#ffd9a0" style="animation-delay:-3.3s"/>
+    </g>
+
+    <g class="obj" data-act="lamp" transform="translate(985,560)">
+      <use xlink:href="#obLamp"/>
+      <ellipse cx="0" cy="-212" rx="118" ry="94" fill="url(#gBulb)" class="light"/>
+      <circle class="glow" cx="0" cy="-150" r="150" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-72" y="-284" width="144" height="296"/>
+    </g>
+
+    <g class="obj" data-act="frame" transform="translate(400,455)">
+      <use xlink:href="#obFrame"/>
+      <circle class="glow" cx="0" cy="0" r="170" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-112" y="-150" width="224" height="300"/>
+    </g>
+
+    <g class="obj" data-act="tree" transform="translate(670,585)">
+      <use xlink:href="#obTree"/>
+      <circle class="glow" cx="0" cy="-70" r="130" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-62" y="-160" width="124" height="200"/>
+    </g>
+
+    <g class="obj" data-act="calendar" transform="translate(165,615)">
+      <use xlink:href="#obCalendar"/>
+      <text class="calLabel" x="0" y="-6" font-size="10" letter-spacing="3" text-anchor="middle" fill="#7a6550">在一起</text>
+      <text class="dayNum" x="-6" y="34" font-size="42" text-anchor="middle" fill="#3a2b1d">—</text>
+      <text class="calUnit" x="34" y="34" font-size="12" text-anchor="middle" fill="#6b5a45">天</text>
+      <rect class="hit" x="-80" y="-60" width="160" height="124"/>
+    </g>
+
+    <g class="obj" data-act="mail" transform="translate(865,612)">
+      <use xlink:href="#obMail"/>
+      <circle class="glow" cx="0" cy="0" r="120" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-80" y="-54" width="160" height="108"/>
+    </g>
+  </g>
+
+  <rect x="0" y="0" width="1200" height="720" fill="url(#gVig)" pointer-events="none"/>
+</svg>
+
+<!-- ============ 竖屏 ============ -->
+<svg id="sceneB" class="scene" viewBox="0 0 750 1240" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <rect x="0" y="0" width="750" height="590" fill="url(#gWall)"/>
+
+  <g id="pWallB">
+    <use xlink:href="#obWindow" transform="translate(375,230) scale(0.82)"/>
+  </g>
+
+  <text class="ttl" x="375" y="470" font-size="42" letter-spacing="3" text-anchor="middle" fill="url(#gGold)">我 &amp; 你</text>
+  <text class="sub" x="375" y="510" font-size="13" letter-spacing="2" text-anchor="middle" fill="#cbd8ea" opacity=".6">这里放着我们的小东西</text>
+  <text class="hint" x="375" y="540" font-size="11" letter-spacing="2" text-anchor="middle" fill="#9fb0c8" opacity=".42">点点桌上的东西</text>
+
+  <g id="pDeskB" class="deskLayer">
+    <rect x="0" y="590" width="750" height="650" fill="url(#gDesk)"/>
+    <rect x="0" y="590" width="750" height="6" fill="#000" opacity=".4"/>
+    <rect x="0" y="1214" width="750" height="26" fill="#0c0705"/>
+    <g stroke="#000" stroke-width="1.3" opacity=".12">
+      <path d="M0 656 H750"/><path d="M0 726 H750"/><path d="M0 800 H750"/><path d="M0 890 H750"/><path d="M0 1000 H750"/><path d="M0 1120 H750"/>
+    </g>
+
+    <g class="light">
+      <ellipse cx="330" cy="960" rx="290" ry="160" fill="url(#gPool)"/>
+    </g>
+
+    <g class="dust" opacity=".5">
+      <circle cx="300" cy="690" r="1.4" fill="#ffd9a0" style="animation-delay:-2.1s"/>
+      <circle cx="380" cy="740" r="1.2" fill="#ffd9a0" style="animation-delay:-5.4s"/>
+      <circle cx="440" cy="680" r="1.5" fill="#ffd9a0" style="animation-delay:-8.2s"/>
+      <circle cx="270" cy="860" r="1.2" fill="#ffd9a0" style="animation-delay:-3.6s"/>
+      <circle cx="470" cy="880" r="1.3" fill="#ffd9a0" style="animation-delay:-6.9s"/>
+      <circle cx="180" cy="960" r="1.1" fill="#ffd9a0" style="animation-delay:-1.2s"/>
+    </g>
+
+    <g class="obj" data-act="lamp" transform="translate(575,880) scale(0.82)">
+      <use xlink:href="#obLamp"/>
+      <ellipse cx="0" cy="-212" rx="118" ry="94" fill="url(#gBulb)" class="light"/>
+      <circle class="glow" cx="0" cy="-150" r="150" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-78" y="-298" width="156" height="316"/>
+    </g>
+
+    <g class="obj" data-act="frame" transform="translate(215,800) scale(0.8)">
+      <use xlink:href="#obFrame"/>
+      <circle class="glow" cx="0" cy="0" r="170" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-120" y="-158" width="240" height="316"/>
+    </g>
+
+    <g class="obj" data-act="tree" transform="translate(455,840) scale(0.9)">
+      <use xlink:href="#obTree"/>
+      <circle class="glow" cx="0" cy="-70" r="130" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-66" y="-166" width="132" height="206"/>
+    </g>
+
+    <g class="obj" data-act="calendar" transform="translate(200,1080)">
+      <use xlink:href="#obCalendar"/>
+      <text class="calLabel" x="0" y="-6" font-size="10" letter-spacing="3" text-anchor="middle" fill="#7a6550">在一起</text>
+      <text class="dayNum" x="-6" y="34" font-size="42" text-anchor="middle" fill="#3a2b1d">—</text>
+      <text class="calUnit" x="34" y="34" font-size="12" text-anchor="middle" fill="#6b5a45">天</text>
+      <rect class="hit" x="-80" y="-60" width="160" height="124"/>
+    </g>
+
+    <g class="obj" data-act="mail" transform="translate(455,1100) scale(0.92)">
+      <use xlink:href="#obMail"/>
+      <circle class="glow" cx="0" cy="0" r="120" fill="url(#gObjGlow)"/>
+      <rect class="hit" x="-84" y="-58" width="168" height="116"/>
+    </g>
+  </g>
+
+  <rect x="0" y="0" width="750" height="1240" fill="url(#gVig)" pointer-events="none"/>
+</svg>
+
+<div class="toast" id="toast"></div>
 
 <script>
 (function () {
   'use strict';
 
-  /* ===== 画布 ===== */
-  const cv = document.getElementById('cv');
-  const ctx = cv.getContext('2d');
-  const bg = document.createElement('canvas');
-  const bctx = bg.getContext('2d');
-  let W = 0, H = 0, DPR = 1;
+  /* ============ 这里改成你们的 ============ */
+  var CFG = {
+    me: '我',
+    you: '你',
+    anniversary: '',        // '2023-05-20' 这样填，留空显示「—」
+    title: '我们的小屋'
+  };
+  /* ======================================== */
 
-  const rnd = (a, b) => a + Math.random() * (b - a);
+  var scenes = document.querySelectorAll('.scene');
 
-  /* 星点 */
-  const stars = [];
-  for (let i = 0; i < 150; i++) {
-    stars.push({
-      x: Math.random(), y: Math.random(),
-      r: rnd(0.35, 1.25), ph: rnd(0, 6.28), sp: rnd(0.35, 1.3),
-      a: rnd(0.25, 0.9)
-    });
+  if (document.title !== CFG.title) document.title = CFG.title;
+  var ttls = document.querySelectorAll('.ttl');
+  for (var i = 0; i < ttls.length; i++) {
+    ttls[i].textContent = CFG.me + ' & ' + CFG.you;
   }
 
-  function paintBG() {
-    bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    const g = bctx.createRadialGradient(W * 0.5, H * 0.42, 0, W * 0.5, H * 0.42, Math.max(W, H) * 0.82);
-    g.addColorStop(0, '#0c1a31');
-    g.addColorStop(0.44, '#070e1d');
-    g.addColorStop(1, '#03050a');
-    bctx.fillStyle = g;
-    bctx.fillRect(0, 0, W, H);
+  function parseDate(s) {
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s).trim());
+    if (!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    if (isNaN(d.getTime())) return null;
+    return d;
+  }
 
-    // 两团极淡的星云，让背景有层次
-    const blobs = [
-      { x: 0.18, y: 0.24, r: 0.42, c: '90,130,220', a: 0.10 },
-      { x: 0.82, y: 0.72, r: 0.38, c: '150,105,215', a: 0.075 }
-    ];
-    for (const b of blobs) {
-      const R = Math.max(W, H) * b.r;
-      const rg = bctx.createRadialGradient(W * b.x, H * b.y, 0, W * b.x, H * b.y, R);
-      rg.addColorStop(0, 'rgba(' + b.c + ',' + b.a + ')');
-      rg.addColorStop(0.55, 'rgba(' + b.c + ',' + (b.a * 0.35) + ')');
-      rg.addColorStop(1, 'rgba(' + b.c + ',0)');
-      bctx.fillStyle = rg;
-      bctx.fillRect(0, 0, W, H);
+  function startOfDay(d) {
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+
+  var DAY = 86400000;
+  var anv = parseDate(CFG.anniversary);
+  var dayNums = document.querySelectorAll('.dayNum');
+  var dayCount = null;
+
+  if (anv) {
+    var today = startOfDay(new Date());
+    var n = Math.floor((today - startOfDay(anv)) / DAY) + 1;
+    if (n < 0) n = 0;
+    dayCount = n;
+    var isAnvDay = (today.getMonth() === anv.getMonth() && today.getDate() === anv.getDate());
+    for (var j = 0; j < dayNums.length; j++) {
+      dayNums[j].textContent = String(n);
+      dayNums[j].setAttribute('font-size', n >= 1000 ? '32' : (n >= 100 ? '38' : '42'));
+      dayNums[j].setAttribute('fill', isAnvDay ? '#b0452f' : '#3a2b1d');
     }
   }
 
-  function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth || document.documentElement.clientWidth;
-    H = window.innerHeight || document.documentElement.clientHeight;
-    cv.width = Math.max(1, Math.round(W * DPR));
-    cv.height = Math.max(1, Math.round(H * DPR));
-    cv.style.width = W + 'px';
-    cv.style.height = H + 'px';
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    bg.width = cv.width;
-    bg.height = cv.height;
-    paintBG();
-  }
-  window.addEventListener('resize', resize);
-  window.addEventListener('orientationchange', resize);
-  resize();
-
-  /* ===== 流星 ===== */
-  const meteor = { on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, next: rnd(3, 7) };
-
-  function spawnMeteor() {
-    const fromLeft = Math.random() < 0.5;
-    meteor.on = true;
-    meteor.x = fromLeft ? rnd(-0.1, 0.35) * W : rnd(0.65, 1.1) * W;
-    meteor.y = rnd(0.04, 0.3) * H;
-    const dir = fromLeft ? 1 : -1;
-    const sp = rnd(560, 880);
-    meteor.vx = dir * sp * 0.82;
-    meteor.vy = sp * 0.42;
-    meteor.life = 0;
-    meteor.max = rnd(0.55, 0.85);
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
   }
 
-  /* ===== 点击粒子 ===== */
-  const parts = [];
+  var lampOn = true;
+  function toggleLamp() {
+    lampOn = !lampOn;
+    for (var s = 0; s < scenes.length; s++) {
+      if (lampOn) scenes[s].classList.remove('lampoff');
+      else scenes[s].classList.add('lampoff');
+    }
+    toast(lampOn ? '灯亮了' : '只剩窗外的月亮');
+  }
 
-  function spawnBurst(cx, cy) {
-    const colors = ['255,226,150', '255,186,90', '255,255,240', '255,140,110', '150,200,255'];
-    for (let i = 0; i < 120; i++) {
-      const a = rnd(0, 6.283);
-      const sp = rnd(60, 560) * (0.4 + Math.random() * 0.6);
-      const life = rnd(0.55, 1.15);
-      parts.push({
-        x: cx, y: cy,
-        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.86,
-        life: life, max: life,
-        size: rnd(1.1, 3.2),
-        c: colors[(Math.random() * colors.length) | 0]
+  var objs = document.querySelectorAll('.obj');
+  function onAct(el) {
+    var act = el.getAttribute('data-act');
+    if (act === 'lamp') { toggleLamp(); return; }
+    if (act === 'tree') { window.location.href = 'tree/'; return; }
+    if (act === 'frame') {
+      toast(anv ? '照片墙还在挑照片，挑好就挂上' : '先把纪念日填上，再把照片挂上');
+      return;
+    }
+    if (act === 'mail') { toast('信还没写完，先欠一封'); return; }
+    if (act === 'calendar') {
+      if (anv) toast('从 ' + anv.getFullYear() + ' 年 ' + (anv.getMonth() + 1) + ' 月 ' + anv.getDate() + ' 日算起');
+      else toast('纪念日还没填，填上就天天数着');
+      return;
+    }
+  }
+
+  for (var q = 0; q < objs.length; q++) {
+    (function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        onAct(el);
       });
-    }
+    })(objs[q]);
   }
 
-  /* ===== 主循环 ===== */
-  let last = 0;
+  var isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  var layers = [
+    { id: 'pWallA', k: -9, ky: -5 },
+    { id: 'pWallB', k: -7, ky: -4 },
+    { id: 'pDeskA', k: 4, ky: 2 },
+    { id: 'pDeskB', k: 3, ky: 2 }
+  ];
 
-  function frame(now) {
-    const t = now / 1000;
-    if (!last) last = t;
-    let dt = Math.min(Math.max(t - last, 0), 0.05);
-    last = t;
-
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.drawImage(bg, 0, 0, W, H);
-
-    // 星
-    ctx.globalCompositeOperation = 'lighter';
-    for (const s of stars) {
-      const tw = 0.55 + 0.45 * Math.sin(t * s.sp + s.ph);
-      const size = s.r * (0.8 + tw * 0.9);
-      ctx.fillStyle = 'rgba(207,228,255,' + (s.a * (0.35 + tw * 0.65)).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(s.x * W, s.y * H, size, 0, 6.283);
-      ctx.fill();
-    }
-
-    // 流星
-    meteor.next -= dt;
-    if (!meteor.on && meteor.next <= 0) { spawnMeteor(); meteor.next = rnd(5, 11); }
-    if (meteor.on) {
-      meteor.life += dt;
-      meteor.x += meteor.vx * dt;
-      meteor.y += meteor.vy * dt;
-      const k = meteor.life / meteor.max;
-      if (k >= 1) { meteor.on = false; }
-      else {
-        const fade = Math.sin(k * Math.PI);
-        const g2 = ctx.createLinearGradient(
-          meteor.x, meteor.y,
-          meteor.x - meteor.vx * 0.13, meteor.y - meteor.vy * 0.13
-        );
-        g2.addColorStop(0, 'rgba(255,252,238,' + (0.85 * fade).toFixed(3) + ')');
-        g2.addColorStop(0.35, 'rgba(190,220,255,' + (0.32 * fade).toFixed(3) + ')');
-        g2.addColorStop(1, 'rgba(190,220,255,0)');
-        ctx.strokeStyle = g2;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(meteor.x, meteor.y);
-        ctx.lineTo(meteor.x - meteor.vx * 0.13, meteor.y - meteor.vy * 0.13);
-        ctx.stroke();
-      }
-    }
-
-    // 粒子
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const p = parts[i];
-      p.life -= dt;
-      if (p.life <= 0) { parts.splice(i, 1); continue; }
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= Math.pow(0.14, dt);
-      p.vy = p.vy * Math.pow(0.14, dt) + 110 * dt;
-      const k = p.life / p.max;
-      ctx.fillStyle = 'rgba(' + p.c + ',' + (k * 0.95).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size * (0.5 + k * 0.9), 0, 6.283);
-      ctx.fill();
-    }
-    ctx.globalCompositeOperation = 'source-over';
-
-    requestAnimationFrame(frame);
+  function setT(id, x, y) {
+    var el = document.getElementById(id);
+    if (el) el.setAttribute('transform', 'translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')');
   }
-  requestAnimationFrame(frame);
 
-  /* ===== 进门：粒子炸开 + 淡出跳转 ===== */
-  const cards = document.querySelectorAll('.card.live');
-  for (let i = 0; i < cards.length; i++) {
-    cards[i].addEventListener('click', function (e) {
-      if (e.metaKey || e.ctrlKey) return;   // 允许新窗口打开
-      e.preventDefault();
-      const href = this.getAttribute('href');
-      const r = this.getBoundingClientRect();
-      spawnBurst(r.left + r.width / 2, r.top + r.height / 2);
-      document.body.classList.add('leaving');
-      setTimeout(function () { window.location.href = href; }, 620);
+  if (!isTouch) {
+    var ticking = false;
+    document.addEventListener('mousemove', function (e) {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        var dx = e.clientX / window.innerWidth - 0.5;
+        var dy = e.clientY / window.innerHeight - 0.5;
+        for (var i = 0; i < layers.length; i++) {
+          setT(layers[i].id, dx * layers[i].k, dy * layers[i].ky);
+        }
+        ticking = false;
+      });
     });
   }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'l' || e.key === 'L') toggleLamp();
+  });
+
+  setTimeout(function () {
+    toast(dayCount ? '今天是我们在一起的第 ' + dayCount + ' 天' : '把纪念日填上，日历就开始走了');
+  }, 1500);
+
 })();
 </script>
 </body>
