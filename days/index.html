@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>在一起 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%,#1b1210 0%,#0d0908 55%,#070505 100%);
+    color:#e8ddd2;min-height:100vh;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:0 22px 80px;
+  }
+  .back{
+    display:inline-block;margin:26px 0 0;color:#c9b6a4;text-decoration:none;
+    font-size:13px;letter-spacing:.1em;opacity:.72;transition:.3s;
+  }
+  .back:hover{opacity:1;color:#ffd88a}
+  .wrap{max-width:620px;margin:0 auto;text-align:center}
+
+  .cap{margin-top:60px;font-size:12px;letter-spacing:.44em;color:rgba(201,182,164,.6)}
+  #num{
+    margin-top:18px;
+    font-family:Georgia,"Songti SC",serif;font-weight:600;
+    font-size:clamp(72px,20vw,132px);line-height:1;
+    background:linear-gradient(96deg,#fff8e6,#ffd580 55%,#eda244);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 26px rgba(255,190,90,.18));
+  }
+  #unit{margin-top:6px;font-size:13px;letter-spacing:.4em;color:rgba(201,182,164,.55)}
+
+  .lines{margin-top:56px;text-align:left;border-top:1px solid rgba(255,206,140,.12)}
+  .row{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:16px 4px;border-bottom:1px solid rgba(255,206,140,.09);
+    font-size:13.5px;letter-spacing:.06em;color:#b8a596;
+  }
+  .row b{font-family:Georgia,serif;font-size:16px;color:#ffd88a;font-weight:600}
+  .note{
+    margin-top:30px;padding:16px 18px;border-radius:12px;text-align:left;
+    background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
+    font-size:12.5px;line-height:1.95;color:#b8a596;letter-spacing:.04em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← 回到房间</a>
+
+  <p class="cap">在一起</p>
+  <div id="num">—</div>
+  <div id="unit">天</div>
+
+  <div class="lines">
+    <div class="row"><span>第 1 天</span><b id="d1">—</b></div>
+    <div class="row"><span>第 100 天</span><b id="d100">—</b></div>
+    <div class="row"><span>满 1 年</span><b id="d365">—</b></div>
+    <div class="row"><span>下一个纪念日</span><b id="dnext">—</b></div>
+  </div>
+
+  <div class="note" id="note">
+    纪念日还没填。填上以后，这里的数字会每天自己往上走。
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var ANNIVERSARY = '';   // 例如 '2023-05-20'
+
+  function parseDate(s) {
+    if (!s) return null;
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(s).trim());
+    if (!m) return null;
+    var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function fmt(d) {
+    return d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
+  }
+  function addDays(d, n) { return new Date(d.getTime() + n * 86400000); }
+
+  var numEl = document.getElementById('num');
+  var anv = parseDate(ANNIVERSARY);
+  if (!anv) {
+    numEl.textContent = '待填';
+    numEl.style.fontSize = 'clamp(36px,11vw,62px)';
+    numEl.style.letterSpacing = '.1em';
+    return;
+  }
+
+  var today = new Date();
+  var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var days = Math.floor((t0 - anv) / 86400000) + 1;
+  if (days < 1) days = 0;
+
+  numEl.textContent = String(days);
+  document.getElementById('d1').textContent = fmt(anv);
+  document.getElementById('d100').textContent = fmt(addDays(anv, 99));
+  document.getElementById('d365').textContent = fmt(addDays(anv, 364));
+
+  // 下一个周年
+  var next = new Date(t0.getFullYear(), anv.getMonth(), anv.getDate());
+  if (next < t0) next = new Date(t0.getFullYear() + 1, anv.getMonth(), anv.getDate());
+  var left = Math.round((next - t0) / 86400000);
+  document.getElementById('dnext').textContent = left === 0 ? '就是今天' : fmt(next) + '（还有 ' + left + ' 天）';
+
+  document.getElementById('note').textContent =
+    '从 ' + fmt(anv) + ' 那天算起，今天是第 ' + days + ' 天。' +
+    (left === 0 ? '今天正好是纪念日。' : '');
+})();
+</script>
+</body>
+</html>
