@@ -19,6 +19,7 @@
     background:url(room.jpg) center center/cover no-repeat;
     filter:blur(30px) brightness(.38) saturate(1.06);
     transform:scale(1.06);
+    transition:filter 1.4s ease;
   }
 
   .stage{
@@ -41,16 +42,58 @@
     -webkit-user-drag:none;user-select:none;
     transition:filter .9s ease;
   }
-  body.night .room img{filter:brightness(.63) saturate(.95) contrast(1.02)}
+  body.night .room img{filter:brightness(.46) saturate(1.06) sepia(.18) hue-rotate(-6deg)}
 
   .nightmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity .9s ease;
     background:
-      radial-gradient(ellipse at 50% 34%, rgba(158,196,255,.18), rgba(10,8,20,0) 58%),
-      radial-gradient(ellipse at 50% 44%, rgba(255,186,104,.15), rgba(16,10,6,.42) 78%);
+      radial-gradient(ellipse at 50% 30%, rgba(255,186,110,.20), rgba(30,14,4,0) 58%),
+      radial-gradient(ellipse at 50% 48%, rgba(255,170,90,.10), rgba(14,7,2,.52) 74%),
+      radial-gradient(circle at 50% 52%, rgba(0,0,0,0) 38%, rgba(8,4,2,.52) 100%);
   }
   body.night .nightmask{opacity:1}
+
+  /* 夜里窗外的天色 */
+  .winmask{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    transition:opacity 1.4s ease;
+    background:radial-gradient(ellipse at 52% 17%, rgba(58,88,140,.55), rgba(20,30,60,.30) 26%, rgba(20,30,60,0) 44%);
+  }
+  body.night .winmask{opacity:1}
+  body.dark .winmask{opacity:1}
+  body.night::before{filter:blur(30px) brightness(.26) saturate(.95)}
+  body.dark::before{filter:blur(30px) brightness(.13) saturate(.55)}
+
+  /* 夜里点着的几盏暖灯 */
+  .lamps{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+  body.night .lamps{opacity:1}
+  .lamp{
+    position:absolute;border-radius:50%;
+    mix-blend-mode:screen;
+    filter:blur(16px);
+    animation:breathe 7s ease-in-out infinite alternate;
+  }
+  @keyframes breathe{
+    from{transform:scale(.97);opacity:.86}
+    to{transform:scale(1.04);opacity:1}
+  }
+
+  /* 十一点以后：熄灯 */
+  .darkmask{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    transition:opacity 1.6s ease;
+    background:
+      radial-gradient(ellipse at 52% 18%, rgba(160,196,255,.20), rgba(4,6,14,0) 54%),
+      radial-gradient(ellipse at 50% 62%, rgba(6,8,16,.58), rgba(3,4,9,.80) 80%);
+  }
+  body.dark .darkmask{opacity:1}
+  body.dark .room img{filter:brightness(.30) saturate(.6) contrast(1.05)}
+  body.dark .nightmask{opacity:1}
+  body.dark .lamps{opacity:0}
+  body.dark .spot b{background:rgba(18,14,12,.9)}
+  body.dark .cap h1{color:#cdbfa6}
+  body.dark .cap p{color:#8d7c63}
 
   .spot{
     position:absolute;display:block;
@@ -108,10 +151,12 @@
     font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600;
     font-size:19px;letter-spacing:.18em;color:#f7e8cb;
     text-shadow:0 2px 12px rgba(0,0,0,.5);
+    transition:color 1.4s ease;
   }
   .cap p{
     margin-top:7px;font-size:10.5px;letter-spacing:.26em;
     color:#b39a75;text-shadow:0 2px 10px rgba(0,0,0,.5);
+    transition:color 1.4s ease;
   }
 
   .toast{
@@ -145,6 +190,14 @@
   <div class="room" id="room">
     <img id="pic" src="room.jpg" alt="我们的小屋" draggable="false">
     <div class="nightmask"></div>
+    <div class="winmask"></div>
+    <div class="lamps">
+      <div class="lamp" style="left:17%;top:27%;width:360px;height:360px;margin-left:-180px;margin-top:-180px;background:radial-gradient(circle,rgba(255,208,138,.72),rgba(255,168,78,.30) 42%,rgba(255,150,60,0) 70%)"></div>
+      <div class="lamp" style="left:68%;top:31%;width:320px;height:320px;margin-left:-160px;margin-top:-160px;background:radial-gradient(circle,rgba(255,202,130,.62),rgba(255,162,72,.26) 42%,rgba(255,150,60,0) 70%);animation-delay:-2.5s"></div>
+      <div class="lamp" style="left:10%;top:73%;width:330px;height:330px;margin-left:-165px;margin-top:-165px;background:radial-gradient(circle,rgba(255,212,146,.66),rgba(255,170,80,.26) 44%,rgba(255,150,60,0) 72%);animation-delay:-4s"></div>
+      <div class="lamp" style="left:46%;top:70%;width:210px;height:210px;margin-left:-105px;margin-top:-105px;background:radial-gradient(circle,rgba(255,218,158,.62),rgba(255,172,84,.22) 44%,rgba(255,150,60,0) 72%);animation-delay:-1.2s"></div>
+    </div>
+    <div class="darkmask"></div>
 
     <button class="spot" data-act="window" style="left:35.6%;top:8.2%;width:34.7%;height:21.5%"><i></i><b>看看窗外</b></button>
     <button class="spot" data-act="mail"   style="left:27.8%;top:32.2%;width:46.3%;height:29.4%"><i></i><b>床上的信</b></button>
@@ -244,9 +297,10 @@
     if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
   }
 
-  // 白天 / 夜里：跟着呼和浩特的真实时间走
+  // 白天 / 夜里 / 熄灯：跟着呼和浩特的真实时间走
   var LAT = 40.8424, LON = 111.7490, TZ = 'Asia/Shanghai';
   var riseMin = 7 * 60 + 40, setMin = 17 * 60 + 5;
+  var LIGHTS_OUT = 23 * 60;
 
   function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   function hm2min(s) {
@@ -256,11 +310,19 @@
     var hm = p[1].split(':');
     return Number(hm[0]) * 60 + Number(hm[1]);
   }
+
+  var lightState = 'day';
   function applyLight() {
     var m = nowMin();
-    var isNight = (m < riseMin - 35) || (m > setMin + 25);
-    if (isNight) document.body.classList.add('night');
-    else document.body.classList.remove('night');
+    var isDark = (m >= LIGHTS_OUT) || (m < riseMin - 35);
+    var isNight = (!isDark) && (m > setMin + 25);
+    var st = isDark ? 'dark' : (isNight ? 'night' : 'day');
+    if (st === lightState) return;
+    lightState = st;
+    document.body.classList.remove('night');
+    document.body.classList.remove('dark');
+    if (st === 'night') document.body.classList.add('night');
+    if (st === 'dark') document.body.classList.add('dark');
   }
 
   function wxShort(code) {
@@ -310,7 +372,7 @@
   }
 
   applyLight();
-  setInterval(applyLight, 60000);
+  setInterval(applyLight, 30000);
   loadWeather();
   setInterval(loadWeather, 600000);
 
@@ -397,7 +459,9 @@
     veilOff();
     setTimeout(startHint, 300);
     setTimeout(function () {
-      toast(dayCount ? '今天是我们在一起的第 ' + dayCount + ' 天' : '屋里的东西，都能点开看看');
+      if (lightState === 'dark') toast('十一点了，灯熄了，就着窗外的光');
+      else if (lightState === 'night') toast('灯开着，屋里温着');
+      else toast(dayCount ? '今天是我们在一起的第 ' + dayCount + ' 天' : '屋里的东西，都能点开看看');
     }, 1400);
   }
 
