@@ -1,0 +1,29 @@
+name: sync-room
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/sync-room.yml
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch room image
+        run: |
+          curl -L --fail --retry 3 --max-time 120 -o room.jpg "https://aka.doubaocdn.com/s/lEMnPtbgEx"
+          ls -l room.jpg
+          file room.jpg
+      - name: Commit room.jpg
+        run: |
+          git config user.name "room-sync"
+          git config user.email "room-sync@users.noreply.github.com"
+          git add room.jpg
+          if git diff --cached --quiet; then
+            echo "already up to date"
+          else
+            git commit -m "add room.jpg"
+            git push
+          fi
