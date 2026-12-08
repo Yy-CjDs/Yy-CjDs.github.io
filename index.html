@@ -41,14 +41,14 @@
     -webkit-user-drag:none;user-select:none;
     transition:filter .9s ease;
   }
-  body.night .room img{filter:brightness(.5) saturate(.92) contrast(1.03)}
+  body.night .room img{filter:brightness(.63) saturate(.95) contrast(1.02)}
 
   .nightmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity .9s ease;
     background:
-      radial-gradient(ellipse at 50% 34%, rgba(158,196,255,.20), rgba(10,8,20,0) 58%),
-      radial-gradient(ellipse at 50% 44%, rgba(255,186,104,.13), rgba(16,10,6,.58) 78%);
+      radial-gradient(ellipse at 50% 34%, rgba(158,196,255,.18), rgba(10,8,20,0) 58%),
+      radial-gradient(ellipse at 50% 44%, rgba(255,186,104,.15), rgba(16,10,6,.42) 78%);
   }
   body.night .nightmask{opacity:1}
 
@@ -244,14 +244,75 @@
     if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
   }
 
-  // 夜的开关
-  var night = false;
-  function toggleNight() {
-    night = !night;
-    if (night) document.body.classList.add('night');
-    else document.body.classList.remove('night');
-    toast(night ? '灯关了，窗外亮起来' : '天亮了，阳光进来');
+  // 白天 / 夜里：跟着呼和浩特的真实时间走
+  var LAT = 40.8424, LON = 111.7490, TZ = 'Asia/Shanghai';
+  var riseMin = 7 * 60 + 40, setMin = 17 * 60 + 5;
+
+  function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+  function hm2min(s) {
+    if (!s) return null;
+    var p = String(s).split('T');
+    if (p.length < 2) return null;
+    var hm = p[1].split(':');
+    return Number(hm[0]) * 60 + Number(hm[1]);
   }
+  function applyLight() {
+    var m = nowMin();
+    var isNight = (m < riseMin - 35) || (m > setMin + 25);
+    if (isNight) document.body.classList.add('night');
+    else document.body.classList.remove('night');
+  }
+
+  function wxShort(code) {
+    if (code === 0) return '晴';
+    if (code === 1) return '晴间多云';
+    if (code === 2) return '多云';
+    if (code === 3) return '阴';
+    if (code === 45 || code === 48) return '雾';
+    if (code >= 71 && code <= 77) return '雪';
+    if (code === 85 || code === 86) return '阵雪';
+    if (code >= 95) return '雷雨';
+    if (code >= 51) return '雨';
+    return '多云';
+  }
+
+  var winPill = document.querySelector('.spot[data-act="window"] b');
+
+  function loadWeather() {
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+      '&current=temperature_2m,weather_code&daily=sunrise,sunset' +
+      '&timezone=' + encodeURIComponent(TZ) + '&forecast_days=1';
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = 8000;
+      xhr.onload = function () {
+        if (xhr.status !== 200) return;
+        try {
+          var j = JSON.parse(xhr.responseText);
+          var c = j.current || {};
+          if (j.daily) {
+            var r = hm2min(j.daily.sunrise && j.daily.sunrise[0]);
+            var s = hm2min(j.daily.sunset && j.daily.sunset[0]);
+            if (r != null) riseMin = r;
+            if (s != null) setMin = s;
+          }
+          applyLight();
+          if (winPill && typeof c.temperature_2m === 'number') {
+            winPill.textContent = '窗外 ' + Math.round(c.temperature_2m) + '° ' + wxShort(c.weather_code);
+          }
+        } catch (e) {}
+      };
+      xhr.onerror = function () {};
+      xhr.ontimeout = function () {};
+      xhr.send();
+    } catch (e) {}
+  }
+
+  applyLight();
+  setInterval(applyLight, 60000);
+  loadWeather();
+  setInterval(loadWeather, 600000);
 
   // 收音机：铃儿响叮当
   var audioCtx = null, musicOn = false, musicTimer = null;
@@ -294,7 +355,7 @@
   }
 
   function onAct(act) {
-    if (act === 'window') { toggleNight(); return; }
+    if (act === 'window') { window.location.href = 'sky/'; return; }
     if (act === 'music') { toggleMusic(); return; }
     if (act === 'tree') { window.location.href = 'tree/'; return; }
     if (act === 'photos') { window.location.href = 'photos/'; return; }
