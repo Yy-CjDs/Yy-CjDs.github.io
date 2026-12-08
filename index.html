@@ -171,7 +171,7 @@
   var CFG = {
     me: '我',
     you: '你',
-    anniversary: '',      // 例如 '2023-05-20'
+    anniversary: '2026-12-01',
     title: '我们的小屋'
   };
   /* ======================================== */
@@ -235,6 +235,13 @@
     var n = Math.floor((sod(new Date()) - sod(anv)) / 86400000) + 1;
     if (n < 0) n = 0;
     dayCount = n;
+  }
+
+  if (dayCount) {
+    var dayPill = document.querySelector('.spot[data-act="days"] b');
+    if (dayPill) dayPill.textContent = '第 ' + dayCount + ' 天';
+    var dayCap = document.querySelector('.cap p');
+    if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
   }
 
   // 夜的开关
