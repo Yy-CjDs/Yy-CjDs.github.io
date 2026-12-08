@@ -3,663 +3,165 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6eddd">
+<meta name="theme-color" content="#241a12">
 <title>我们的小屋</title>
-<meta name="description" content="阳光进来的下午，屋子是我们的。">
+<meta name="description" content="屋子是我们的，屋里的东西都能点开。">
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
-  html,body{height:100%;background:#f6eddd;overflow:hidden}
+  html,body{height:100%;background:#1b1410;overflow:hidden}
   body{
     font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+    color:#fbf3e4;
   }
-  .scene{display:block;width:100vw;height:100vh}
-  #sceneB{display:none}
+  body::before{
+    content:"";position:fixed;inset:-60px;z-index:0;
+    background:url(room.jpg) center center/cover no-repeat;
+    filter:blur(30px) brightness(.38) saturate(1.06);
+    transform:scale(1.06);
+  }
 
-  .obj{cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .obj .glow{opacity:0;transition:opacity .35s ease}
-  .obj:hover .glow,.obj:active .glow{opacity:1}
-  .hit{fill:transparent}
-  .curtainHit{fill:transparent;cursor:pointer}
+  .stage{
+    position:relative;z-index:1;
+    width:100%;height:100vh;height:100dvh;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
 
-  .curOpen,.curClosed{transition:opacity .65s ease}
-  .curClosed{opacity:0}
-  .sun{transition:opacity .65s ease}
-  .scene.closed .curOpen{opacity:0}
-  .scene.closed .curClosed{opacity:1}
-  .scene.closed .sun{opacity:0}
-  .warm{opacity:0;transition:opacity .65s ease}
-  .scene.closed .warm{opacity:.18}
+  .room{
+    position:relative;
+    height:100%;
+    overflow:hidden;
+    background:#2a1f16;
+    box-shadow:0 30px 90px rgba(0,0,0,.55);
+  }
+  .room img{
+    position:absolute;inset:0;width:100%;height:100%;
+    display:block;object-fit:cover;
+    -webkit-user-drag:none;user-select:none;
+    transition:filter .9s ease;
+  }
+  body.night .room img{filter:brightness(.5) saturate(.92) contrast(1.03)}
 
-  .ttl{font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600}
-  .sub,.calLabel,.calUnit{font-family:"PingFang SC","Microsoft YaHei",sans-serif}
-  .dayNum{font-family:Georgia,"Songti SC",serif;font-weight:600}
+  .nightmask{
+    position:absolute;inset:0;pointer-events:none;opacity:0;
+    transition:opacity .9s ease;
+    background:
+      radial-gradient(ellipse at 50% 34%, rgba(158,196,255,.20), rgba(10,8,20,0) 58%),
+      radial-gradient(ellipse at 50% 44%, rgba(255,186,104,.13), rgba(16,10,6,.58) 78%);
+  }
+  body.night .nightmask{opacity:1}
+
+  .spot{
+    position:absolute;display:block;
+    padding:0;border:0;background:transparent;
+    cursor:pointer;border-radius:18px;
+    -webkit-tap-highlight-color:transparent;
+    outline:none;
+  }
+  .spot::after{
+    content:"";position:absolute;inset:0;border-radius:18px;
+    border:2px solid rgba(255,244,216,0);
+    box-shadow:0 0 0 0 rgba(255,206,120,0) inset;
+    transition:border-color .3s ease,box-shadow .3s ease,background .3s ease;
+  }
+  .spot:hover::after,.spot:focus::after{
+    border-color:rgba(255,244,216,.5);
+    box-shadow:0 0 26px rgba(255,205,120,.28) inset;
+    background:rgba(255,240,205,.05);
+  }
+  .spot:active::after{
+    border-color:rgba(255,244,216,.8);
+    background:rgba(255,240,205,.12);
+  }
+  .spot i{
+    position:absolute;left:50%;top:14px;width:7px;height:7px;
+    margin-left:-3.5px;border-radius:50%;
+    background:#fff3d6;box-shadow:0 0 10px 2px rgba(255,214,140,.85);
+    opacity:0;transition:opacity .5s ease;
+  }
+  .spot b{
+    position:absolute;left:50%;bottom:14px;
+    transform:translate(-50%,8px);
+    padding:5px 12px;border-radius:999px;
+    background:rgba(38,26,17,.82);
+    border:1px solid rgba(255,240,214,.22);
+    font-size:12px;font-weight:500;letter-spacing:.08em;white-space:nowrap;
+    color:#fdf3de;opacity:0;
+    transition:opacity .32s ease,transform .32s ease;
+    backdrop-filter:blur(6px);
+    box-shadow:0 6px 18px rgba(0,0,0,.35);
+  }
+  body.hint .spot i{opacity:.9}
+  body.hint .spot b{opacity:1;transform:translate(-50%,0)}
+  .spot:hover b,.spot:focus b{opacity:1;transform:translate(-50%,0)}
+
+  .cap{position:fixed;z-index:5;pointer-events:none;display:none}
+  body.capTop .cap{
+    display:block;top:0;left:0;right:0;padding:26px 20px 0;text-align:center;
+  }
+  body.capSide .cap{
+    display:block;left:0;top:50%;transform:translateY(-50%);
+    padding-left:max(24px,5vw);text-align:left;
+  }
+  .cap h1{
+    font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600;
+    font-size:19px;letter-spacing:.18em;color:#f7e8cb;
+    text-shadow:0 2px 12px rgba(0,0,0,.5);
+  }
+  .cap p{
+    margin-top:7px;font-size:10.5px;letter-spacing:.26em;
+    color:#b39a75;text-shadow:0 2px 10px rgba(0,0,0,.5);
+  }
 
   .toast{
-    position:fixed;left:50%;bottom:7%;transform:translate(-50%,12px);
+    position:fixed;left:50%;bottom:6%;transform:translate(-50%,12px);
     opacity:0;transition:opacity .35s ease,transform .35s ease;
-    background:rgba(58,42,26,.88);border:1px solid rgba(255,255,255,.16);
-    color:#fdf3de;padding:11px 20px;border-radius:999px;
-    font-size:13.5px;line-height:1.5;letter-spacing:.06em;
+    background:rgba(36,25,16,.86);border:1px solid rgba(255,240,214,.18);
+    color:#fdf3de;padding:10px 18px;border-radius:999px;
+    font-size:13px;line-height:1.5;letter-spacing:.06em;
     backdrop-filter:blur(8px);pointer-events:none;z-index:9;
-    max-width:80vw;text-align:center;
+    max-width:82vw;text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.35);
   }
   .toast.on{opacity:1;transform:translate(-50%,0)}
 
-  @media (max-aspect-ratio: 1/1){
-    #sceneA{display:none}
-    #sceneB{display:block}
-    .toast{bottom:5%;font-size:12.5px;padding:10px 18px}
+  .veil{
+    position:fixed;inset:0;z-index:20;background:#1b1410;
+    display:flex;align-items:center;justify-content:center;
+    color:#c9b696;font-size:13px;letter-spacing:.3em;
+    transition:opacity .6s ease;
+  }
+  .veil.off{opacity:0;pointer-events:none}
+
+  @media (min-aspect-ratio: 1/1){
+    .room{border-radius:6px}
   }
 </style>
 </head>
 <body>
 
-<svg id="defs" width="0" height="0" aria-hidden="true" style="position:absolute;left:0;top:0;width:0;height:0">
-  <defs>
-    <linearGradient id="gWall2" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0" stop-color="#f9f2e4"/>
-      <stop offset="0.6" stop-color="#f2e8d7"/>
-      <stop offset="1" stop-color="#e9dec8"/>
-    </linearGradient>
-    <linearGradient id="gFloor2" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#c99b68"/>
-      <stop offset="0.45" stop-color="#b8895a"/>
-      <stop offset="1" stop-color="#9e7043"/>
-    </linearGradient>
-    <linearGradient id="gCeil" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#b98a5b"/>
-      <stop offset="1" stop-color="#a3744a"/>
-    </linearGradient>
-    <linearGradient id="gWoodT" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#d3a778"/>
-      <stop offset="1" stop-color="#b07f4e"/>
-    </linearGradient>
-    <linearGradient id="gSky2" x1="0" y1="0" x2="0.2" y2="1">
-      <stop offset="0" stop-color="#d8eef8"/>
-      <stop offset="0.55" stop-color="#e9f4ec"/>
-      <stop offset="1" stop-color="#f7f3dc"/>
-    </linearGradient>
-    <linearGradient id="gArt" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#cfe6ea"/>
-      <stop offset="0.55" stop-color="#e6dfc6"/>
-      <stop offset="1" stop-color="#c9c19f"/>
-    </linearGradient>
-    <linearGradient id="gCurtain" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#fbf4e4"/>
-      <stop offset="0.5" stop-color="#f3e8d2"/>
-      <stop offset="1" stop-color="#e8d9bd"/>
-    </linearGradient>
-    <linearGradient id="gDuvet" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0" stop-color="#ebc35c"/>
-      <stop offset="0.6" stop-color="#dfae35"/>
-      <stop offset="1" stop-color="#c9971f"/>
-    </linearGradient>
-    <radialGradient id="gSun">
-      <stop offset="0" stop-color="#fff6d4" stop-opacity="0.5"/>
-      <stop offset="0.55" stop-color="#fff2c8" stop-opacity="0.18"/>
-      <stop offset="1" stop-color="#fff2c8" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="gGlow">
-      <stop offset="0" stop-color="#ffd166" stop-opacity="0.34"/>
-      <stop offset="1" stop-color="#ffd166" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="gVig" cx="0.5" cy="0.45" r="0.82">
-      <stop offset="0" stop-color="#5a4326" stop-opacity="0"/>
-      <stop offset="0.66" stop-color="#5a4326" stop-opacity="0.05"/>
-      <stop offset="1" stop-color="#4a3520" stop-opacity="0.2"/>
-    </radialGradient>
-
-    <g id="obArt">
-      <rect x="-31" y="-39" width="62" height="78" rx="2.5" fill="#c08e59"/>
-      <rect x="-25" y="-33" width="50" height="66" rx="1.5" fill="url(#gArt)"/>
-      <circle cx="6" cy="-14" r="6" fill="#ffe6a3"/>
-      <path d="M-25 20 q 13 -17 25 -6 q 10 9 25 -5 v 18 h -50 z" fill="#86a877"/>
-      <path d="M-25 27 q 14 -10 24 -3 q 12 8 26 1 v 8 h -50 z" fill="#6f9463"/>
-    </g>
-
-    <g id="obPot">
-      <path d="M-13 0 h26 l-4 20 h-18 z" fill="#c98b5e"/>
-      <ellipse cx="0" cy="0" rx="13" ry="3.4" fill="#dba275"/>
-      <path d="M0 -2 q -14 -8 -12 -22 q 12 4 12 22" fill="#5d8f52"/>
-      <path d="M0 -2 q 14 -7 13 -22 q -13 3 -13 22" fill="#6ea35f"/>
-      <path d="M0 -3 q -2 -20 4 -30 q 6 12 1 30" fill="#4c7d45"/>
-    </g>
-
-    <g id="obPotBig">
-      <path d="M-24 0 h48 l-7 34 h-34 z" fill="#c98b5e"/>
-      <ellipse cx="0" cy="0" rx="24" ry="6" fill="#dba275"/>
-      <path d="M-2 -4 q -30 -6 -34 -40 q 30 6 34 40" fill="#3f7a52"/>
-      <path d="M2 -4 q 30 -8 32 -42 q -30 8 -32 42" fill="#4c8f5f"/>
-      <path d="M0 -6 q -12 -26 -4 -46 q 14 20 8 46" fill="#35704a"/>
-      <path d="M-16 2 q -26 -2 -34 -26 q 24 0 34 26" fill="#356b46"/>
-    </g>
-
-    <g id="obRadio">
-      <rect x="-34" y="-22" width="68" height="42" rx="6" fill="#c08e59"/>
-      <rect x="-29" y="-17" width="32" height="32" rx="3" fill="#efdfc3"/>
-      <g stroke="#c2a582" stroke-width="1.2">
-        <path d="M-25 -11 h24"/><path d="M-25 -6 h24"/><path d="M-25 -1 h24"/><path d="M-25 4 h24"/><path d="M-25 9 h24"/>
-      </g>
-      <circle cx="17" cy="-8" r="6.5" fill="#8a5a33"/>
-      <circle cx="17" cy="8" r="3.6" fill="#efdfc3"/>
-      <rect x="24" y="-24" width="2.4" height="8" rx="1" fill="#8a5a33"/>
-    </g>
-
-    <g id="obMug">
-      <path d="M-9 -6 h18 v12 a9 9 0 0 1 -18 0 z" fill="#fbf7ee"/>
-      <path d="M9 -3 q 7 3 0 9" fill="none" stroke="#fbf7ee" stroke-width="3"/>
-      <ellipse cx="0" cy="-6" rx="9" ry="3" fill="#e8dfcc"/>
-    </g>
-
-    <g id="obBooks">
-      <rect x="-30" y="-4" width="60" height="8" rx="1.5" fill="#4f9fc0"/>
-      <rect x="-26" y="-12" width="52" height="8" rx="1.5" fill="#e0b23f"/>
-      <rect x="-28" y="-19" width="56" height="7" rx="1.5" fill="#8a9b6a"/>
-    </g>
-
-    <g id="obTree">
-      <path d="M-20 -2 h40 l-6 24 h-28 z" fill="#b8794a"/>
-      <ellipse cx="0" cy="-2" rx="20" ry="4.4" fill="#cb8d5c"/>
-      <path d="M0 -84 L-22 -36 H22 Z" fill="#3f7d55"/>
-      <path d="M0 -66 L-30 -18 H30 Z" fill="#4c8f61"/>
-      <path d="M0 -48 L-38 -2 H38 Z" fill="#3f7d55"/>
-      <circle cx="-12" cy="-24" r="2" fill="#ffd76a"/>
-      <circle cx="14" cy="-34" r="1.8" fill="#ff8f7a"/>
-      <circle cx="-18" cy="-8" r="1.8" fill="#8fd8ef"/>
-      <circle cx="20" cy="-12" r="1.7" fill="#c9a3ff"/>
-      <path d="M0 -96 l3 7 7.6 .7 -5.8 5 1.7 7.4 -6.5 -3.9 -6.5 3.9 1.7 -7.4 -5.8 -5 7.6 -.7 Z" fill="#ffd76a"/>
-    </g>
-
-    <g id="obCalendar">
-      <rect x="-70" y="-54" width="140" height="108" rx="4" fill="#fbf6ea"/>
-      <rect x="-70" y="-54" width="140" height="28" rx="4" fill="#c25a3f"/>
-      <rect x="-70" y="-31" width="140" height="6" fill="#c25a3f"/>
-      <g stroke="#4a3a28" stroke-width="2.6" stroke-linecap="round">
-        <path d="M-40 -58 v-9"/><path d="M-12 -58 v-9"/><path d="M16 -58 v-9"/><path d="M44 -58 v-9"/>
-      </g>
-    </g>
-
-    <g id="obMail">
-      <rect x="-70" y="-46" width="140" height="92" rx="3" fill="#fdf9ef"/>
-      <path d="M-70 -46 L0 6 L70 -46" fill="none" stroke="#dcd0ba" stroke-width="2.2"/>
-      <path d="M-70 46 L-6 3" stroke="#dcd0ba" stroke-width="1.8"/>
-      <path d="M70 46 L6 3" stroke="#dcd0ba" stroke-width="1.8"/>
-      <path d="M0 14 c -5 -5 -12 -3 -12 3 c 0 5 8 10 12 13 c 4 -3 12 -8 12 -13 c 0 -6 -7 -8 -12 -3 z" fill="#d4553f"/>
-    </g>
-
-    <g id="obLaptop">
-      <path d="M-32 -2 h64 l7 7 h-78 z" fill="#dfe3e5"/>
-      <path d="M-24 -2 v-26 h48 v26 z" fill="#cfd6d9"/>
-      <rect x="-20" y="-25" width="40" height="21" rx="1.6" fill="#7e8b93"/>
-    </g>
-  </defs>
-</svg>
-
-<!-- ================= 横屏 ================= -->
-<svg id="sceneA" class="scene" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-  <rect x="0" y="0" width="1200" height="54" fill="url(#gCeil)"/>
-  <g stroke="#8a5f37" stroke-width="2.4" opacity=".5">
-    <path d="M0 17 H1200"/><path d="M0 36 H1200"/>
-  </g>
-  <rect x="0" y="50" width="1200" height="6" fill="#7d5530" opacity=".5"/>
-
-  <rect x="0" y="54" width="1200" height="336" fill="url(#gWall2)"/>
-  <rect x="0" y="54" width="1200" height="10" fill="#cdb894" opacity=".3"/>
-
-  <rect x="0" y="390" width="1200" height="330" fill="url(#gFloor2)"/>
-  <g stroke="#8a6136" stroke-width="1.6" opacity=".3">
-    <path d="M120 720 L150 390"/><path d="M235 720 L255 390"/><path d="M350 720 L360 390"/>
-    <path d="M465 720 L467 390"/><path d="M580 720 L575 390"/><path d="M700 720 L683 390"/>
-    <path d="M815 720 L790 390"/><path d="M935 720 L900 390"/><path d="M1055 720 L1008 390"/><path d="M1170 720 L1116 390"/>
-  </g>
-  <g stroke="#7d5530" stroke-width="1.4" opacity=".2">
-    <path d="M0 448 H1200"/><path d="M0 520 H1200"/><path d="M0 608 H1200"/><path d="M0 700 H1200"/>
-  </g>
-
-  <!-- 大窗 -->
-  <rect x="344" y="60" width="512" height="252" rx="3" fill="#c08e59"/>
-  <rect x="356" y="72" width="488" height="228" fill="url(#gSky2)"/>
-  <circle cx="456" cy="126" r="18" fill="#fff8dd" opacity=".9"/>
-  <g fill="#c8d9d9" opacity=".9">
-    <rect x="380" y="200" width="34" height="100"/>
-    <rect x="424" y="216" width="26" height="84"/>
-    <rect x="474" y="192" width="42" height="108"/>
-    <rect x="530" y="220" width="30" height="80"/>
-  </g>
-  <g fill="#8fbd83" opacity=".9">
-    <circle cx="408" cy="298" r="26"/><circle cx="458" cy="304" r="22"/>
-    <circle cx="512" cy="296" r="25"/><circle cx="570" cy="304" r="23"/>
-    <circle cx="628" cy="296" r="26"/><circle cx="688" cy="304" r="22"/>
-    <circle cx="750" cy="296" r="25"/><circle cx="808" cy="304" r="23"/>
-  </g>
-  <rect x="356" y="252" width="488" height="48" fill="#f0f7e8" opacity=".5"/>
-  <g stroke="#c08e59" stroke-width="7">
-    <path d="M478 72 V300"/><path d="M600 72 V300"/><path d="M722 72 V300"/>
-    <path d="M356 148 H844"/><path d="M356 224 H844"/>
-  </g>
-  <rect x="356" y="72" width="488" height="228" fill="none" stroke="#a3744a" stroke-width="3"/>
-
-  <rect x="332" y="300" width="536" height="14" rx="3" fill="#e8dcc4"/>
-  <rect x="332" y="314" width="536" height="8" fill="#cbb694" opacity=".65"/>
-
-  <use xlink:href="#obPot" transform="translate(384,300) scale(1.1)"/>
-  <use xlink:href="#obPot" transform="translate(444,300) scale(1.3)"/>
-  <use xlink:href="#obPot" transform="translate(508,300) scale(1)"/>
-  <use xlink:href="#obPot" transform="translate(574,300) scale(1.25)"/>
-  <use xlink:href="#obPot" transform="translate(640,300) scale(1.05)"/>
-  <use xlink:href="#obPot" transform="translate(706,300) scale(1.2)"/>
-  <use xlink:href="#obPot" transform="translate(776,300) scale(1.1)"/>
-
-  <!-- 窗帘 -->
-  <g class="curOpen">
-    <path d="M300 54 q 26 38 22 112 q -4 76 14 146 q 18 38 34 48 l -6 8 q -46 -4 -74 -46 q -16 -78 -18 -158 q -2 -64 4 -110 z" fill="url(#gCurtain)"/>
-    <path d="M900 54 q -26 38 -22 112 q 4 76 -14 146 q -18 38 -34 48 l 6 8 q 46 -4 74 -46 q 16 -78 18 -158 q 2 -64 -4 -110 z" fill="url(#gCurtain)"/>
-    <g stroke="#d9c8a6" stroke-width="2" opacity=".5">
-      <path d="M312 66 q 14 104 8 196"/><path d="M330 66 q 12 102 4 192"/>
-      <path d="M888 66 q -14 104 -8 196"/><path d="M870 66 q -12 102 -4 192"/>
-    </g>
-    <rect x="286" y="50" width="628" height="10" rx="5" fill="#8a5f37"/>
-  </g>
-  <g class="curClosed">
-    <path d="M300 54 h272 v258 h-244 q -22 -130 -28 -258 z" fill="url(#gCurtain)"/>
-    <path d="M900 54 h-272 v258 h244 q 22 -130 28 -258 z" fill="url(#gCurtain)"/>
-    <g stroke="#d9c8a6" stroke-width="2.4" opacity=".45">
-      <path d="M356 58 V310"/><path d="M420 58 V310"/><path d="M484 58 V310"/>
-      <path d="M548 58 V310"/><path d="M612 58 V310"/><path d="M676 58 V310"/>
-      <path d="M740 58 V310"/><path d="M804 58 V310"/>
-    </g>
-    <rect x="286" y="50" width="628" height="10" rx="5" fill="#8a5f37"/>
-  </g>
-
-  <!-- 左侧小窗、标题、画 -->
-  <rect x="24" y="96" width="80" height="182" rx="2" fill="#c08e59"/>
-  <rect x="33" y="105" width="62" height="164" fill="url(#gSky2)"/>
-  <path d="M64 105 V269 M33 188 H95" stroke="#c08e59" stroke-width="5"/>
-  <rect x="22" y="278" width="84" height="8" rx="2" fill="#e8dcc4"/>
-
-  <text class="ttl" x="140" y="130" font-size="25" letter-spacing="2.5" fill="#8a5f37">我们的小屋</text>
-  <text class="sub" x="142" y="158" font-size="11" letter-spacing="1.6" fill="#a08a6a">阳光进来的下午</text>
-
-  <use xlink:href="#obArt" transform="translate(150,238) scale(0.9)"/>
-  <use xlink:href="#obArt" transform="translate(234,264) scale(0.7)"/>
-
-  <!-- 矮柜 + 收音机 -->
-  <rect x="100" y="346" width="208" height="12" rx="3" fill="#d3a778"/>
-  <rect x="104" y="358" width="200" height="102" rx="3" fill="#b07f4e"/>
-  <rect x="114" y="370" width="86" height="76" rx="3" fill="none" stroke="#8a5f37" stroke-width="2" opacity=".5"/>
-  <rect x="208" y="370" width="86" height="76" rx="3" fill="none" stroke="#8a5f37" stroke-width="2" opacity=".5"/>
-  <circle cx="199" cy="408" r="3" fill="#e8dcc4"/><circle cx="209" cy="408" r="3" fill="#e8dcc4"/>
-
-  <g class="obj" data-act="music" transform="translate(196,344)">
-    <use xlink:href="#obRadio"/>
-    <circle class="glow" cx="0" cy="-6" r="64" fill="url(#gGlow)"/>
-    <rect class="hit" x="-42" y="-34" width="84" height="60"/>
-  </g>
-  <use xlink:href="#obPot" transform="translate(130,344) scale(0.85)"/>
-
-  <!-- 书柜 -->
-  <rect x="926" y="58" width="244" height="472" rx="4" fill="#b07f4e"/>
-  <rect x="936" y="68" width="224" height="452" fill="#935f37"/>
-  <g fill="#c99a6a">
-    <rect x="926" y="152" width="244" height="9"/>
-    <rect x="926" y="244" width="244" height="9"/>
-    <rect x="926" y="336" width="244" height="9"/>
-    <rect x="926" y="428" width="244" height="9"/>
-  </g>
-  <g>
-    <rect x="948" y="96" width="15" height="56" fill="#4f9fc0"/>
-    <rect x="967" y="104" width="12" height="48" fill="#e0b23f"/>
-    <rect x="983" y="92" width="14" height="60" fill="#8a9b6a"/>
-    <rect x="1001" y="108" width="11" height="44" fill="#c05f4a"/>
-    <rect x="1016" y="98" width="16" height="54" fill="#5f7f9f"/>
-    <rect x="1042" y="112" width="12" height="40" fill="#d8b273"/>
-    <rect x="1092" y="104" width="14" height="48" fill="#7a8f6a"/>
-    <rect x="1110" y="96" width="13" height="56" fill="#c98b5e"/>
-  </g>
-  <g>
-    <rect x="946" y="184" width="16" height="58" fill="#c05f4a"/>
-    <rect x="966" y="194" width="12" height="48" fill="#4f9fc0"/>
-    <rect x="982" y="180" width="14" height="62" fill="#e0b23f"/>
-    <rect x="1000" y="200" width="12" height="42" fill="#8a9b6a"/>
-    <rect x="1052" y="192" width="46" height="8" rx="2" fill="#e0b23f"/>
-    <rect x="1054" y="202" width="42" height="8" rx="2" fill="#4f9fc0"/>
-    <rect x="1050" y="212" width="50" height="8" rx="2" fill="#8a9b6a"/>
-    <rect x="1114" y="186" width="14" height="56" fill="#d8b273"/>
-    <rect x="1132" y="196" width="12" height="46" fill="#5f7f9f"/>
-  </g>
-  <g>
-    <rect x="950" y="276" width="14" height="56" fill="#8a9b6a"/>
-    <rect x="968" y="284" width="12" height="48" fill="#c05f4a"/>
-    <rect x="984" y="272" width="16" height="60" fill="#4f9fc0"/>
-    <use xlink:href="#obPot" transform="translate(1062,332) scale(1.22)"/>
-    <rect x="1112" y="282" width="13" height="50" fill="#e0b23f"/>
-    <rect x="1130" y="290" width="15" height="42" fill="#7a8f6a"/>
-  </g>
-  <g>
-    <rect x="946" y="370" width="15" height="54" fill="#d8b273"/>
-    <rect x="965" y="378" width="12" height="46" fill="#5f7f9f"/>
-    <rect x="981" y="366" width="14" height="58" fill="#c98b5e"/>
-    <use xlink:href="#obPot" transform="translate(1056,424) scale(1.32)"/>
-    <rect x="1106" y="374" width="14" height="50" fill="#c05f4a"/>
-    <rect x="1124" y="382" width="12" height="42" fill="#8a9b6a"/>
-  </g>
-
-  <!-- 窗右侧吊兰 -->
-  <g>
-    <path d="M886 54 v16" stroke="#8a5f37" stroke-width="1.6"/>
-    <path d="M874 72 h24 l-4 16 h-16 z" fill="#c98b5e"/>
-    <path d="M876 88 q -8 28 -2 46" stroke="#4c7d45" stroke-width="2.6" fill="none"/>
-    <path d="M890 88 q 10 24 4 44" stroke="#5d8f52" stroke-width="2.6" fill="none"/>
-    <path d="M882 88 q 2 20 -2 32" stroke="#3f7a52" stroke-width="2.6" fill="none"/>
-  </g>
-
-  <!-- 床 -->
-  <rect x="350" y="330" width="470" height="62" rx="6" fill="#c6985f"/>
-  <g stroke="#a3744a" stroke-width="2" opacity=".45">
-    <path d="M392 336 V388"/><path d="M440 336 V388"/><path d="M488 336 V388"/><path d="M536 336 V388"/>
-    <path d="M584 336 V388"/><path d="M632 336 V388"/><path d="M680 336 V388"/><path d="M728 336 V388"/><path d="M776 336 V388"/>
-  </g>
-  <rect x="346" y="324" width="478" height="10" rx="4" fill="#d3a778"/>
-
-  <path d="M366 392 H806 L822 566 H350 Z" fill="#fcfaf5"/>
-  <path d="M366 392 H806 L808 420 H364 Z" fill="#f4efe4"/>
-
-  <rect x="392" y="348" width="140" height="56" rx="13" fill="#fdfbf6"/>
-  <rect x="548" y="348" width="140" height="56" rx="13" fill="#fdfbf6"/>
-  <rect x="470" y="360" width="100" height="46" rx="11" fill="#e3b64a"/>
-  <rect x="586" y="364" width="92" height="42" rx="11" fill="#4f9fc0"/>
-  <g stroke="#e2d9c6" stroke-width="1.6" opacity=".7">
-    <path d="M420 356 v40"/><path d="M470 356 v40"/><path d="M576 356 v40"/><path d="M626 356 v40"/>
-  </g>
-
-  <path d="M362 450 H808 L818 572 H354 Z" fill="url(#gDuvet)"/>
-  <path d="M362 450 H808 L806 472 H364 Z" fill="#f2e7d2"/>
-  <g stroke="#c08f18" stroke-width="2" opacity=".3">
-    <path d="M400 488 q 40 10 90 4"/><path d="M520 522 q 60 12 120 2"/><path d="M380 542 q 80 12 170 2"/>
-  </g>
-
-  <!-- 床上的信封 -->
-  <g class="obj" data-act="mail" transform="translate(706,500) scale(0.6) rotate(-6)">
-    <use xlink:href="#obMail"/>
-    <circle class="glow" cx="0" cy="0" r="92" fill="url(#gGlow)"/>
-    <rect class="hit" x="-78" y="-54" width="156" height="108"/>
-  </g>
-
-  <!-- 床头柜 + 小树 -->
-  <rect x="822" y="392" width="100" height="11" rx="3" fill="#d3a778"/>
-  <rect x="826" y="403" width="92" height="100" rx="3" fill="#b07f4e"/>
-  <rect x="834" y="414" width="76" height="30" rx="2" fill="none" stroke="#8a5f37" stroke-width="2" opacity=".45"/>
-  <rect x="834" y="452" width="76" height="30" rx="2" fill="none" stroke="#8a5f37" stroke-width="2" opacity=".45"/>
-  <g class="obj" data-act="tree" transform="translate(872,390) scale(0.58)">
-    <use xlink:href="#obTree"/>
-    <circle class="glow" cx="0" cy="-50" r="96" fill="url(#gGlow)"/>
-    <rect class="hit" x="-58" y="-112" width="116" height="140"/>
-  </g>
-
-  <!-- 地毯 -->
-  <path d="M316 556 H886 L902 706 H296 Z" fill="#f0e5cd"/>
-  <path d="M316 556 H886 L902 706 H296 Z" fill="none" stroke="#dccdaf" stroke-width="3"/>
-  <g opacity=".72">
-    <path d="M356 556 H406 L402 706 H352 Z" fill="#e0b23f"/>
-    <path d="M456 556 H500 L496 706 H452 Z" fill="#8fc2d6"/>
-    <path d="M556 556 H606 L604 706 H554 Z" fill="#e0b23f"/>
-    <path d="M656 556 H700 L700 706 H654 Z" fill="#8fc2d6"/>
-    <path d="M756 556 H800 L802 706 H758 Z" fill="#e0b23f"/>
-  </g>
-  <g stroke="#e2d5ba" stroke-width="2.4" opacity=".8">
-    <path d="M314 590 H888"/><path d="M312 626 H890"/><path d="M308 662 H892"/><path d="M304 696 H896"/>
-  </g>
-  <g stroke="#e2d5ba" stroke-width="1.6" opacity=".45">
-    <path d="M420 558 L416 706"/><path d="M620 558 L620 706"/><path d="M820 558 L824 706"/>
-  </g>
-
-  <!-- 沙发（正面） -->
-  <rect x="852" y="534" width="306" height="86" rx="14" fill="#ddcdad"/>
-  <rect x="874" y="600" width="266" height="58" rx="10" fill="#ece0c8"/>
-  <rect x="838" y="556" width="46" height="118" rx="16" fill="#f2e8d3"/>
-  <rect x="1126" y="556" width="46" height="118" rx="16" fill="#f2e8d3"/>
-  <rect x="888" y="560" width="116" height="64" rx="12" fill="#e3b64a"/>
-  <rect x="1014" y="564" width="110" height="60" rx="12" fill="#4f9fc0"/>
-  <path d="M838 604 q 22 10 46 2 v 34 q -26 8 -46 0 z" fill="#c9971f"/>
-  <rect x="884" y="672" width="18" height="26" rx="4" fill="#8a5f37"/>
-  <rect x="1120" y="672" width="18" height="26" rx="4" fill="#8a5f37"/>
-
-  <!-- 茶几 -->
-  <rect x="470" y="586" width="268" height="16" rx="4" fill="url(#gWoodT)"/>
-  <rect x="470" y="602" width="268" height="7" fill="#a3744a" opacity=".75"/>
-  <rect x="486" y="609" width="13" height="62" rx="3" fill="#8a5f37"/>
-  <rect x="708" y="609" width="13" height="62" rx="3" fill="#8a5f37"/>
-  <rect x="530" y="624" width="150" height="6" rx="3" fill="#b07f4e" opacity=".8"/>
-
-  <use xlink:href="#obBooks" transform="translate(516,586) scale(0.85)"/>
-  <use xlink:href="#obMug" transform="translate(600,586)"/>
-  <use xlink:href="#obMug" transform="translate(640,586)"/>
-  <use xlink:href="#obPot" transform="translate(702,586) scale(0.9)"/>
-
-  <!-- 书桌 -->
-  <rect x="14" y="572" width="306" height="15" rx="4" fill="url(#gWoodT)"/>
-  <rect x="14" y="587" width="306" height="7" fill="#a3744a" opacity=".75"/>
-  <rect x="36" y="594" width="15" height="96" rx="3" fill="#8a5f37"/>
-  <rect x="284" y="594" width="15" height="96" rx="3" fill="#8a5f37"/>
-
-  <g class="obj" data-act="laptop" transform="translate(140,572) scale(1.1)">
-    <use xlink:href="#obLaptop"/>
-    <circle class="glow" cx="0" cy="-10" r="60" fill="url(#gGlow)"/>
-    <rect class="hit" x="-42" y="-34" width="86" height="46"/>
-  </g>
-  <use xlink:href="#obBooks" transform="translate(70,572) scale(0.9)"/>
-  <use xlink:href="#obMug" transform="translate(212,572) scale(0.9)"/>
-
-  <g class="obj" data-act="calendar" transform="translate(278,566) scale(0.72)">
-    <use xlink:href="#obCalendar"/>
-    <text class="calLabel" x="0" y="-6" font-size="11" letter-spacing="2" text-anchor="middle" fill="#8a7050">在一起</text>
-    <text class="dayNum" x="-5" y="32" font-size="40" text-anchor="middle" fill="#4a3a28">—</text>
-    <text class="calUnit" x="32" y="32" font-size="12" text-anchor="middle" fill="#8a7050">天</text>
-    <circle class="glow" cx="0" cy="0" r="86" fill="url(#gGlow)"/>
-    <rect class="hit" x="-76" y="-62" width="152" height="126"/>
-  </g>
-
-  <!-- 地面绿植 -->
-  <use xlink:href="#obPotBig" transform="translate(408,700) scale(1.05)"/>
-
-  <!-- 光 -->
-  <g class="sun">
-    <path d="M356 390 H844 L906 706 H300 Z" fill="#fff6d4" opacity=".14"/>
-    <ellipse cx="600" cy="290" rx="430" ry="250" fill="url(#gSun)"/>
-  </g>
-  <rect class="warm" x="0" y="0" width="1200" height="720" fill="#8a6a3a"/>
-
-  <rect class="curtainHit" x="286" y="50" width="628" height="254"/>
-  <rect x="0" y="0" width="1200" height="720" fill="url(#gVig)" pointer-events="none"/>
-</svg>
-
-<!-- ================= 竖屏 ================= -->
-<svg id="sceneB" class="scene" viewBox="0 0 620 1240" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
-  <rect x="0" y="0" width="620" height="50" fill="url(#gCeil)"/>
-  <g stroke="#8a5f37" stroke-width="2.2" opacity=".5">
-    <path d="M0 16 H620"/><path d="M0 33 H620"/>
-  </g>
-  <rect x="0" y="46" width="620" height="6" fill="#7d5530" opacity=".5"/>
-
-  <rect x="0" y="50" width="620" height="420" fill="url(#gWall2)"/>
-  <rect x="0" y="50" width="620" height="10" fill="#cdb894" opacity=".3"/>
-
-  <rect x="0" y="470" width="620" height="770" fill="url(#gFloor2)"/>
-  <g stroke="#8a6136" stroke-width="1.5" opacity=".28">
-    <path d="M70 1240 L96 470"/><path d="M168 1240 L180 470"/><path d="M266 1240 L264 470"/>
-    <path d="M366 1240 L348 470"/><path d="M466 1240 L432 470"/><path d="M566 1240 L516 470"/>
-  </g>
-  <g stroke="#7d5530" stroke-width="1.3" opacity=".16">
-    <path d="M0 520 H620"/><path d="M0 600 H620"/><path d="M0 700 H620"/><path d="M0 820 H620"/><path d="M0 960 H620"/><path d="M0 1100 H620"/>
-  </g>
-
-  <!-- 大窗 -->
-  <rect x="132" y="96" width="424" height="296" rx="3" fill="#c08e59"/>
-  <rect x="142" y="106" width="404" height="276" fill="url(#gSky2)"/>
-  <circle cx="226" cy="160" r="16" fill="#fff8dd" opacity=".9"/>
-  <g fill="#c8d9d9" opacity=".9">
-    <rect x="164" y="268" width="28" height="114"/><rect x="202" y="288" width="22" height="94"/>
-    <rect x="240" y="262" width="34" height="120"/><rect x="292" y="296" width="24" height="86"/>
-  </g>
-  <g fill="#8fbd83" opacity=".9">
-    <circle cx="180" cy="368" r="23"/><circle cx="228" cy="374" r="20"/>
-    <circle cx="280" cy="368" r="22"/><circle cx="338" cy="374" r="20"/>
-    <circle cx="396" cy="368" r="23"/><circle cx="454" cy="374" r="21"/>
-    <circle cx="510" cy="368" r="20"/>
-  </g>
-  <g stroke="#c08e59" stroke-width="6">
-    <path d="M240 106 V382"/><path d="M342 106 V382"/><path d="M444 106 V382"/>
-    <path d="M142 194 H546"/><path d="M142 288 H546"/>
-  </g>
-  <rect x="142" y="106" width="404" height="276" fill="none" stroke="#a3744a" stroke-width="3"/>
-
-  <rect x="116" y="382" width="456" height="13" rx="3" fill="#e8dcc4"/>
-  <rect x="116" y="395" width="456" height="7" fill="#cbb694" opacity=".65"/>
-
-  <use xlink:href="#obPot" transform="translate(174,382) scale(1.05)"/>
-  <use xlink:href="#obPot" transform="translate(232,382) scale(1.25)"/>
-  <use xlink:href="#obPot" transform="translate(292,382) scale(0.95)"/>
-  <use xlink:href="#obPot" transform="translate(352,382) scale(1.2)"/>
-  <use xlink:href="#obPot" transform="translate(414,382) scale(1)"/>
-  <use xlink:href="#obPot" transform="translate(474,382) scale(1.15)"/>
-  <use xlink:href="#obPot" transform="translate(532,382) scale(1.05)"/>
-
-  <!-- 窗帘 -->
-  <g class="curOpen">
-    <path d="M98 50 q 20 40 16 116 q -4 78 12 148 q 12 34 26 42 l -6 8 q -38 -4 -60 -42 q -13 -80 -15 -158 q -2 -66 3 -114 z" fill="url(#gCurtain)"/>
-    <path d="M590 50 q -20 40 -16 116 q 4 78 -12 148 q -12 34 -26 42 l 6 8 q 38 -4 60 -42 q 13 -80 15 -158 q 2 -66 -3 -114 z" fill="url(#gCurtain)"/>
-    <g stroke="#d9c8a6" stroke-width="2" opacity=".45">
-      <path d="M108 62 q 10 104 5 190"/><path d="M580 62 q -10 104 -5 190"/>
-    </g>
-    <rect x="84" y="46" width="520" height="9" rx="4" fill="#8a5f37"/>
-  </g>
-  <g class="curClosed">
-    <path d="M98 50 h230 v352 h-208 q -16 -172 -22 -352 z" fill="url(#gCurtain)"/>
-    <path d="M590 50 h-230 v352 h208 q 16 -172 22 -352 z" fill="url(#gCurtain)"/>
-    <g stroke="#d9c8a6" stroke-width="2.2" opacity=".4">
-      <path d="M148 54 V398"/><path d="M204 54 V398"/><path d="M260 54 V398"/>
-      <path d="M426 54 V398"/><path d="M482 54 V398"/><path d="M538 54 V398"/>
-    </g>
-    <rect x="84" y="46" width="520" height="9" rx="4" fill="#8a5f37"/>
-  </g>
-
-  <text class="ttl" x="26" y="176" font-size="19" letter-spacing="1" fill="#8a5f37">我们</text>
-  <text class="ttl" x="26" y="204" font-size="19" letter-spacing="1" fill="#8a5f37">的小屋</text>
-  <text class="sub" x="27" y="228" font-size="9" letter-spacing="1" fill="#a08a6a">阳光进来的</text>
-  <text class="sub" x="27" y="244" font-size="9" letter-spacing="1" fill="#a08a6a">下午</text>
-
-  <use xlink:href="#obArt" transform="translate(62,318) scale(0.72)"/>
-  <use xlink:href="#obArt" transform="translate(62,396) scale(0.58)"/>
-
-  <!-- 床 -->
-  <rect x="56" y="418" width="444" height="52" rx="5" fill="#c6985f"/>
-  <g stroke="#a3744a" stroke-width="1.8" opacity=".45">
-    <path d="M96 424 V466"/><path d="M148 424 V466"/><path d="M200 424 V466"/><path d="M252 424 V466"/>
-    <path d="M304 424 V466"/><path d="M356 424 V466"/><path d="M408 424 V466"/><path d="M460 424 V466"/>
-  </g>
-  <rect x="52" y="412" width="452" height="9" rx="4" fill="#d3a778"/>
-
-  <path d="M68 470 H500 L520 760 H48 Z" fill="#fcfaf5"/>
-  <path d="M68 470 H500 L504 498 H66 Z" fill="#f4efe4"/>
-
-  <rect x="88" y="440" width="152" height="54" rx="13" fill="#fdfbf6"/>
-  <rect x="286" y="440" width="152" height="54" rx="13" fill="#fdfbf6"/>
-  <rect x="172" y="452" width="106" height="46" rx="11" fill="#e3b64a"/>
-  <rect x="300" y="456" width="96" height="42" rx="11" fill="#4f9fc0"/>
-
-  <path d="M64 556 H504 L520 776 H52 Z" fill="url(#gDuvet)"/>
-  <path d="M64 556 H504 L502 580 H66 Z" fill="#f2e7d2"/>
-  <g stroke="#c08f18" stroke-width="2" opacity=".3">
-    <path d="M110 606 q 50 10 110 4"/><path d="M270 646 q 70 12 140 2"/><path d="M100 700 q 90 12 190 2"/>
-  </g>
-
-  <g class="obj" data-act="mail" transform="translate(392,626) scale(0.6) rotate(-5)">
-    <use xlink:href="#obMail"/>
-    <circle class="glow" cx="0" cy="0" r="92" fill="url(#gGlow)"/>
-    <rect class="hit" x="-78" y="-54" width="156" height="108"/>
-  </g>
-
-  <!-- 床头柜 + 小树 -->
-  <rect x="512" y="452" width="100" height="10" rx="3" fill="#d3a778"/>
-  <rect x="516" y="462" width="92" height="98" rx="3" fill="#b07f4e"/>
-  <rect x="524" y="472" width="76" height="30" rx="2" fill="none" stroke="#8a5f37" stroke-width="2" opacity=".45"/>
-  <rect x="524" y="510" width="76" height="30" rx="2" fill="none" stroke="#8a5f37" stroke-width="2" opacity=".45"/>
-  <g class="obj" data-act="tree" transform="translate(562,450) scale(0.56)">
-    <use xlink:href="#obTree"/>
-    <circle class="glow" cx="0" cy="-50" r="96" fill="url(#gGlow)"/>
-    <rect class="hit" x="-58" y="-112" width="116" height="140"/>
-  </g>
-
-  <!-- 地毯 -->
-  <path d="M26 800 H592 L606 1092 H12 Z" fill="#f0e5cd"/>
-  <path d="M26 800 H592 L606 1092 H12 Z" fill="none" stroke="#dccdaf" stroke-width="3"/>
-  <g opacity=".7">
-    <path d="M84 800 H136 L132 1092 H78 Z" fill="#e0b23f"/>
-    <path d="M196 800 H240 L236 1092 H192 Z" fill="#8fc2d6"/>
-    <path d="M308 800 H360 L358 1092 H306 Z" fill="#e0b23f"/>
-    <path d="M420 800 H462 L462 1092 H418 Z" fill="#8fc2d6"/>
-    <path d="M524 800 H574 L578 1092 H522 Z" fill="#e0b23f"/>
-  </g>
-
-  <g stroke="#e2d5ba" stroke-width="2.4" opacity=".8">
-    <path d="M24 838 H594"/><path d="M20 886 H598"/><path d="M16 934 H602"/><path d="M14 982 H604"/><path d="M12 1030 H606"/><path d="M12 1076 H606"/>
-  </g>
-  <g stroke="#e2d5ba" stroke-width="1.5" opacity=".45">
-    <path d="M190 802 L186 1090"/><path d="M330 802 L330 1090"/><path d="M470 802 L472 1090"/>
-  </g>
-
-  <!-- 茶几 -->
-  <rect x="86" y="836" width="374" height="15" rx="4" fill="url(#gWoodT)"/>
-  <rect x="86" y="851" width="374" height="7" fill="#a3744a" opacity=".75"/>
-  <rect x="104" y="858" width="13" height="86" rx="3" fill="#8a5f37"/>
-  <rect x="428" y="858" width="13" height="86" rx="3" fill="#8a5f37"/>
-
-  <g class="obj" data-act="music" transform="translate(156,834) scale(1.05)">
-    <use xlink:href="#obRadio"/>
-    <circle class="glow" cx="0" cy="-6" r="66" fill="url(#gGlow)"/>
-    <rect class="hit" x="-44" y="-34" width="88" height="62"/>
-  </g>
-  <use xlink:href="#obMug" transform="translate(268,836) scale(1)"/>
-  <use xlink:href="#obBooks" transform="translate(352,836) scale(0.95)"/>
-  <use xlink:href="#obPot" transform="translate(428,836) scale(0.95)"/>
-
-  <!-- 书桌 -->
-  <rect x="14" y="1006" width="386" height="15" rx="4" fill="url(#gWoodT)"/>
-  <rect x="14" y="1021" width="386" height="7" fill="#a3744a" opacity=".75"/>
-  <rect x="36" y="1028" width="15" height="120" rx="3" fill="#8a5f37"/>
-  <rect x="362" y="1028" width="15" height="120" rx="3" fill="#8a5f37"/>
-
-  <g class="obj" data-act="laptop" transform="translate(142,1006) scale(1.15)">
-    <use xlink:href="#obLaptop"/>
-    <circle class="glow" cx="0" cy="-10" r="62" fill="url(#gGlow)"/>
-    <rect class="hit" x="-44" y="-36" width="90" height="48"/>
-  </g>
-  <use xlink:href="#obBooks" transform="translate(62,1006) scale(0.9)"/>
-  <use xlink:href="#obMug" transform="translate(224,1006) scale(0.95)"/>
-
-  <g class="obj" data-act="calendar" transform="translate(314,1000) scale(0.62)">
-    <use xlink:href="#obCalendar"/>
-    <text class="calLabel" x="0" y="-6" font-size="11" letter-spacing="2" text-anchor="middle" fill="#8a7050">在一起</text>
-    <text class="dayNum" x="-5" y="32" font-size="40" text-anchor="middle" fill="#4a3a28">—</text>
-    <text class="calUnit" x="32" y="32" font-size="12" text-anchor="middle" fill="#8a7050">天</text>
-    <circle class="glow" cx="0" cy="0" r="88" fill="url(#gGlow)"/>
-    <rect class="hit" x="-78" y="-64" width="156" height="130"/>
-  </g>
-
-  <use xlink:href="#obPotBig" transform="translate(560,790) scale(0.8)"/>
-
-  <g class="sun">
-    <path d="M142 470 H546 L596 1130 H100 Z" fill="#fff6d4" opacity=".12"/>
-    <ellipse cx="310" cy="290" rx="320" ry="270" fill="url(#gSun)"/>
-  </g>
-  <rect class="warm" x="0" y="0" width="620" height="1240" fill="#8a6a3a"/>
-
-  <rect class="curtainHit" x="84" y="46" width="520" height="360"/>
-  <rect x="0" y="0" width="620" height="1240" fill="url(#gVig)" pointer-events="none"/>
-</svg>
+<div class="stage">
+  <div class="room" id="room">
+    <img id="pic" src="room.jpg" alt="我们的小屋" draggable="false">
+    <div class="nightmask"></div>
+
+    <button class="spot" data-act="window" style="left:35.6%;top:8.2%;width:34.7%;height:21.5%"><i></i><b>看看窗外</b></button>
+    <button class="spot" data-act="mail"   style="left:27.8%;top:32.2%;width:46.3%;height:29.4%"><i></i><b>床上的信</b></button>
+    <button class="spot" data-act="tree"   style="left:63.5%;top:35.5%;width:10%;height:12%"><i></i><b>小圣诞树</b></button>
+    <button class="spot" data-act="photos" style="left:0;top:65.2%;width:27%;height:28.7%"><i></i><b>桌上的照片</b></button>
+    <button class="spot" data-act="music"  style="left:63.9%;top:57.5%;width:35.6%;height:30.8%"><i></i><b>窝在沙发听歌</b></button>
+    <button class="spot" data-act="days"   style="left:41.7%;top:63.1%;width:23%;height:18.2%"><i></i><b>一起的日子</b></button>
+  </div>
+</div>
+
+<div class="cap" id="cap">
+  <h1>我们的小屋</h1>
+  <p>屋里的东西都能点开</p>
+</div>
 
 <div class="toast" id="toast"></div>
+<div class="veil" id="veil">正在开门</div>
 
 <script>
 (function () {
@@ -669,13 +171,53 @@
   var CFG = {
     me: '我',
     you: '你',
-    anniversary: '',          // 例如 '2023-05-20'
+    anniversary: '',      // 例如 '2023-05-20'
     title: '我们的小屋'
   };
   /* ======================================== */
 
-  var scenes = document.querySelectorAll('.scene');
+  var RATIO = 1080 / 1427;
+  var room = document.getElementById('room');
+  var cap = document.getElementById('cap');
+  var pic = document.getElementById('pic');
+  var veil = document.getElementById('veil');
+  var toastEl = document.getElementById('toast');
+
   if (document.title !== CFG.title) document.title = CFG.title;
+
+  function fit() {
+    var W = window.innerWidth;
+    var H = window.innerHeight;
+    var w = H * RATIO;
+    if (w > W) w = W;
+    var h = w / RATIO;
+    room.style.width = Math.round(w) + 'px';
+    room.style.height = Math.round(h) + 'px';
+
+    var bandTop = (H - h) / 2;
+    var bandSide = (W - w) / 2;
+    document.body.classList.remove('capTop');
+    document.body.classList.remove('capSide');
+    if (bandTop >= 78) {
+      document.body.classList.add('capTop');
+    } else if (bandSide >= 130) {
+      cap.style.width = Math.round(bandSide) + 'px';
+      document.body.classList.add('capSide');
+    }
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () {
+    setTimeout(fit, 260);
+  });
+
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2600);
+  }
 
   function parseDate(s) {
     if (!s) return null;
@@ -687,43 +229,24 @@
   }
   function sod(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 
-  var DAY = 86400000;
   var anv = parseDate(CFG.anniversary);
-  var dayNums = document.querySelectorAll('.dayNum');
   var dayCount = null;
-
   if (anv) {
-    var today = sod(new Date());
-    var n = Math.floor((today - sod(anv)) / DAY) + 1;
+    var n = Math.floor((sod(new Date()) - sod(anv)) / 86400000) + 1;
     if (n < 0) n = 0;
     dayCount = n;
-    var isAnv = (today.getMonth() === anv.getMonth() && today.getDate() === anv.getDate());
-    for (var j = 0; j < dayNums.length; j++) {
-      dayNums[j].textContent = String(n);
-      dayNums[j].setAttribute('font-size', n >= 1000 ? '24' : (n >= 100 ? '28' : '32'));
-      dayNums[j].setAttribute('fill', isAnv ? '#c25a3f' : '#4a3a28');
-    }
   }
 
-  var toastEl = document.getElementById('toast');
-  var toastTimer = null;
-  function toast(msg) {
-    toastEl.textContent = msg;
-    toastEl.classList.add('on');
-    if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2400);
+  // 夜的开关
+  var night = false;
+  function toggleNight() {
+    night = !night;
+    if (night) document.body.classList.add('night');
+    else document.body.classList.remove('night');
+    toast(night ? '灯关了，窗外亮起来' : '天亮了，阳光进来');
   }
 
-  var closed = false;
-  function toggleCurtain() {
-    closed = !closed;
-    for (var s = 0; s < scenes.length; s++) {
-      if (closed) scenes[s].classList.add('closed');
-      else scenes[s].classList.remove('closed');
-    }
-    toast(closed ? '窗帘拉上了，屋里暗下来' : '拉开窗帘，阳光全进来了');
-  }
-
+  // 收音机：铃儿响叮当
   var audioCtx = null, musicOn = false, musicTimer = null;
   var MELODY = [
     [4,.32],[4,.32],[4,.64],[4,.32],[4,.32],[4,.64],
@@ -738,7 +261,7 @@
     if (audioCtx.state === 'suspended') audioCtx.resume();
     var at = audioCtx.currentTime + 0.1;
     var master = audioCtx.createGain();
-    master.gain.value = 0.13;
+    master.gain.value = 0.12;
     master.connect(audioCtx.destination);
     for (var i = 0; i < MELODY.length; i++) {
       var semi = MELODY[i][0], dur = MELODY[i][1];
@@ -759,42 +282,66 @@
 
   function toggleMusic() {
     musicOn = !musicOn;
-    if (musicOn) { playMelody(); toast('♪ 铃儿响叮当'); }
-    else { clearTimeout(musicTimer); musicTimer = null; toast('收音机安静了'); }
+    if (musicOn) { playMelody(); toast('♪ 屋子里有音乐了'); }
+    else { clearTimeout(musicTimer); musicTimer = null; toast('安静下来了'); }
   }
 
-  var objs = document.querySelectorAll('.obj');
-  function onAct(el) {
-    var act = el.getAttribute('data-act');
+  function onAct(act) {
+    if (act === 'window') { toggleNight(); return; }
     if (act === 'music') { toggleMusic(); return; }
     if (act === 'tree') { window.location.href = 'tree/'; return; }
-    if (act === 'calendar') { window.location.href = 'days/'; return; }
+    if (act === 'photos') { window.location.href = 'photos/'; return; }
+    if (act === 'days') { window.location.href = 'days/'; return; }
     if (act === 'mail') { window.location.href = 'letters/'; return; }
-    if (act === 'laptop') { toast('电脑还开着，等写完这一页'); return; }
   }
 
-  for (var q = 0; q < objs.length; q++) {
+  var spots = document.querySelectorAll('.spot');
+  for (var i = 0; i < spots.length; i++) {
     (function (el) {
       el.addEventListener('click', function (e) {
         e.preventDefault();
-        onAct(el);
+        onAct(el.getAttribute('data-act'));
       });
-    })(objs[q]);
+    })(spots[i]);
   }
 
-  var curtainHit = document.querySelectorAll('.curtainHit');
-  for (var c = 0; c < curtainHit.length; c++) {
-    (function (el) {
-      el.addEventListener('click', function (e) {
-        e.preventDefault();
-        toggleCurtain();
-      });
-    })(curtainHit[c]);
+  // 首屏：先亮出可点提示，再收起来
+  var hintTimer = null;
+  function clearHint() {
+    document.body.classList.remove('hint');
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+  }
+  function startHint() {
+    document.body.classList.add('hint');
+    hintTimer = setTimeout(function () {
+      document.body.classList.remove('hint');
+    }, 3200);
+    document.body.addEventListener('touchstart', clearHint, { passive: true });
   }
 
-  setTimeout(function () {
-    toast(dayCount ? '今天是我们在一起的第 ' + dayCount + ' 天' : '床上的信、桌上的台历，都能点开');
-  }, 1600);
+  function veilOff() {
+    if (!veil) return;
+    veil.classList.add('off');
+    setTimeout(function () { veil.style.display = 'none'; }, 900);
+  }
+
+  function ready() {
+    veilOff();
+    setTimeout(startHint, 300);
+    setTimeout(function () {
+      toast(dayCount ? '今天是我们在一起的第 ' + dayCount + ' 天' : '屋里的东西，都能点开看看');
+    }, 1400);
+  }
+
+  if (pic.complete && pic.naturalWidth > 0) ready();
+  else {
+    pic.addEventListener('load', ready);
+    pic.addEventListener('error', function () {
+      veilOff();
+      toast('照片没加载出来，刷新一下试试');
+    });
+    setTimeout(function () { if (veil && veil.style.display !== 'none') veilOff(); }, 6000);
+  }
 
 })();
 </script>
