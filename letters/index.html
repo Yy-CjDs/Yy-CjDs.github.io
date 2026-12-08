@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<title>信 · 我们的小屋</title>
+<title>每日记录 · 我们的小屋</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{min-height:100%}
@@ -27,57 +27,368 @@
     background:linear-gradient(96deg,#fff8e6,#ffd580 55%,#eda244);
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
+  .lead{margin-top:12px;font-size:12.5px;line-height:1.9;color:#b8a596;letter-spacing:.06em}
 
-  .paper{
-    margin-top:30px;padding:38px 34px 44px;border-radius:4px;
+  .bar{
+    display:flex;align-items:center;justify-content:space-between;
+    margin-top:26px;padding:10px 6px;
+    border-top:1px solid rgba(255,206,140,.12);
+    border-bottom:1px solid rgba(255,206,140,.12);
+  }
+  .bar .nav{
+    width:34px;height:34px;border:0;border-radius:50%;
+    background:rgba(255,214,150,.08);color:#e9d6b8;font-size:15px;line-height:1;
+    cursor:pointer;transition:.25s;
+  }
+  .bar .nav:hover{background:rgba(255,214,150,.18);color:#ffe0a8}
+  .bar .nav:disabled{opacity:.25;cursor:default}
+  .date{text-align:center;flex:1}
+  .date b{
+    display:block;font-family:Georgia,"Songti SC",serif;
+    font-size:17px;letter-spacing:.08em;color:#ffd88a;font-weight:600;
+  }
+  .date span{
+    display:block;margin-top:3px;font-size:10.5px;letter-spacing:.24em;
+    color:rgba(201,182,164,.55);
+  }
+
+  .sheet{
+    position:relative;margin-top:22px;border-radius:4px;
     background:linear-gradient(160deg,#f3ead9,#e8dcc6);
     box-shadow:0 26px 60px -24px rgba(0,0,0,.8), inset 0 0 60px rgba(160,130,90,.18);
-    color:#3c2f22;position:relative;
-    background-image:
-      linear-gradient(160deg,#f3ead9,#e8dcc6),
-      repeating-linear-gradient(0deg,transparent,transparent 33px,rgba(150,120,85,.16) 33px,rgba(150,120,85,.16) 34px);
-    background-blend-mode:normal;
-    background-size:100% 100%,100% 34px;
+    padding:22px 20px 22px 46px;
   }
-  .paper::before{
-    content:"";position:absolute;left:52px;top:0;bottom:0;width:1px;
-    background:rgba(190,120,100,.3);
+  .sheet::before{
+    content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;
+    background:rgba(190,120,100,.32);
   }
-  .paper p{
+  #note{
+    display:block;width:100%;min-height:300px;resize:vertical;
+    border:0;outline:none;background:transparent;
     font-family:"Songti SC","SimSun",Georgia,serif;
-    font-size:15.5px;line-height:34px;letter-spacing:.05em;
-    text-indent:2em;
+    font-size:15.5px;line-height:34px;letter-spacing:.05em;color:#3c2f22;
+    background-image:repeating-linear-gradient(
+      0deg,transparent,transparent 33px,rgba(150,120,85,.16) 33px,rgba(150,120,85,.16) 34px
+    );
+    background-position:0 6px;
   }
-  .sign{
-    margin-top:18px;text-align:right;
-    font-family:"Songti SC","SimSun",Georgia,serif;font-size:14px;color:#5a4733;
-    line-height:34px;letter-spacing:.08em;
+  #note::placeholder{color:rgba(120,96,70,.45)}
+
+  .status{
+    display:flex;justify-content:space-between;align-items:baseline;
+    margin-top:10px;font-size:11px;letter-spacing:.14em;color:rgba(201,182,164,.5);
+    height:16px;
   }
-  .note{
-    margin-top:26px;padding:16px 18px;border-radius:12px;
+  .status .saved{color:#8fbf94;opacity:0;transition:opacity .4s}
+  .status .saved.on{opacity:1}
+
+  .histTitle{
+    margin-top:34px;font-size:12px;letter-spacing:.3em;color:rgba(201,182,164,.6);
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .histTitle em{font-style:normal;font-size:11px;letter-spacing:.1em;color:rgba(201,182,164,.4)}
+  .hist{margin-top:12px;border-top:1px solid rgba(255,206,140,.1)}
+  .item{
+    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+    padding:13px 4px;border-bottom:1px solid rgba(255,206,140,.08);
+    cursor:pointer;transition:.25s;
+  }
+  .item:hover{background:rgba(255,214,150,.04)}
+  .item .d{
+    font-family:Georgia,serif;font-size:13px;color:#d9b878;letter-spacing:.04em;
+    white-space:nowrap;
+  }
+  .item .t{
+    flex:1;font-size:12px;color:#9c8a7c;letter-spacing:.02em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .item .x{
+    border:0;background:none;color:rgba(201,182,164,.3);font-size:14px;
+    cursor:pointer;padding:0 2px;transition:.2s;
+  }
+  .item .x:hover{color:#e0836d}
+  .empty{padding:16px 4px;font-size:12px;color:rgba(201,182,164,.45);letter-spacing:.08em}
+
+  .tools{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
+  .tools button{
+    padding:9px 16px;border-radius:999px;cursor:pointer;
+    background:rgba(255,214,150,.08);border:1px solid rgba(255,206,140,.22);
+    color:#e5d2b4;font-size:12px;letter-spacing:.12em;transition:.25s;
+  }
+  .tools button:hover{background:rgba(255,214,150,.18);color:#ffe2b0}
+
+  .note2{
+    margin-top:26px;padding:15px 17px;border-radius:12px;
     background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
-    font-size:12.5px;line-height:1.95;color:#b8a596;letter-spacing:.04em;
+    font-size:12px;line-height:1.9;color:#a89585;letter-spacing:.04em;
   }
   @media(max-width:560px){
-    .paper{padding:28px 22px 34px}
     h1{font-size:23px}
+    .sheet{padding:18px 16px 18px 38px}
+    .sheet::before{left:26px}
+    #note{min-height:260px;font-size:15px}
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <a class="back" href="../">← 回到房间</a>
-  <h1>信</h1>
+  <h1>每日记录</h1>
+  <p class="lead">每天写一点，写完就存着。往回翻能看到以前那天写了什么。</p>
 
-  <div class="paper">
-    <p>信封里现在只有一张纸。话还没写完，先空着，等哪天想好了再落笔。</p>
-    <p>这张纸会一直放在桌上。你写一句，我写一句，攒够了就是我们的信。</p>
-    <div class="sign">—— 还没有落款</div>
+  <div class="bar">
+    <button class="nav" id="prev" title="前一天">‹</button>
+    <div class="date">
+      <b id="dateText">—</b>
+      <span id="dateSub">—</span>
+    </div>
+    <button class="nav" id="next" title="后一天">›</button>
   </div>
 
-  <div class="note">
-    想往里面写字，或者想做成“每天自动换成一句话”，都可以告诉我。也可以先说一句你想写的话，我把它印上去。
+  <div class="sheet">
+    <textarea id="note" placeholder="今天想记点什么…"></textarea>
+  </div>
+
+  <div class="status">
+    <span id="count">0 字</span>
+    <span class="saved" id="saved">已保存</span>
+  </div>
+
+  <div class="histTitle">
+    <span>写过的日子</span>
+    <em id="histCount">共 0 天</em>
+  </div>
+  <div class="hist" id="hist"></div>
+
+  <div class="tools">
+    <button id="todayBtn">回到今天</button>
+    <button id="copyBtn">复制全部</button>
+    <button id="exportBtn">导出为文件</button>
+  </div>
+
+  <div class="note2">
+    文字存在你这台设备的浏览器里，不上传、别人看不到。也正因为这样：换手机、换浏览器、清理缓存都会看不到以前的内容，重要的日子建议定期点“导出为文件”存一份。
   </div>
 </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var PREFIX = 'cottage-letter-';
+  var INDEX_KEY = 'cottage-letter-index';
+
+  var noteEl = document.getElementById('note');
+  var dateText = document.getElementById('dateText');
+  var dateSub = document.getElementById('dateSub');
+  var countEl = document.getElementById('count');
+  var savedEl = document.getElementById('saved');
+  var histEl = document.getElementById('hist');
+  var histCount = document.getElementById('histCount');
+  var prevBtn = document.getElementById('prev');
+  var nextBtn = document.getElementById('next');
+
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  function pad(n) { return ('0' + n).slice(-2); }
+  function key(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function label(d) { return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日'; }
+  function sod(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+
+  var today = sod(new Date());
+  var cur = new Date(today);
+
+  function getRaw(k) {
+    try { return localStorage.getItem(PREFIX + k) || ''; } catch (e) { return ''; }
+  }
+  function setRaw(k, v) {
+    try {
+      if (v === '') localStorage.removeItem(PREFIX + k);
+      else localStorage.setItem(PREFIX + k, v);
+      return true;
+    } catch (e) { return false; }
+  }
+  function getIndex() {
+    try {
+      var s = localStorage.getItem(INDEX_KEY);
+      if (!s) return [];
+      var arr = JSON.parse(s);
+      return arr && arr.length ? arr : [];
+    } catch (e) { return []; }
+  }
+  function setIndex(arr) {
+    try { localStorage.setItem(INDEX_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function touchIndex(k, on) {
+    var arr = getIndex();
+    var i = arr.indexOf(k);
+    if (on && i < 0) arr.unshift(k);
+    if (!on && i >= 0) arr.splice(i, 1);
+    arr.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
+    setIndex(arr);
+    return arr;
+  }
+
+  var saveTimer = null;
+  var savedTimer = null;
+  function flashSaved() {
+    savedEl.classList.add('on');
+    if (savedTimer) clearTimeout(savedTimer);
+    savedTimer = setTimeout(function () { savedEl.classList.remove('on'); }, 1600);
+  }
+  function flush() {
+    var k = key(cur);
+    var v = noteEl.value;
+    var ok = setRaw(k, v);
+    if (ok) touchIndex(k, v.trim() !== '');
+    updateCount();
+    flashSaved();
+    renderHist();
+  }
+  function scheduleSave() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 500);
+  }
+
+  function updateCount() {
+    var n = noteEl.value.replace(/\s/g, '').length;
+    countEl.textContent = n + ' 字';
+  }
+
+  function load() {
+    var k = key(cur);
+    var isToday = k === key(today);
+    dateText.textContent = label(cur);
+    dateSub.textContent = cur.getFullYear() + ' · ' + WEEK[cur.getDay()] + (isToday ? ' · 今天' : '');
+    noteEl.value = getRaw(k);
+    noteEl.placeholder = isToday ? '今天想记点什么…' : '那天没有留下文字';
+    nextBtn.disabled = !(cur < today);
+    updateCount();
+    renderHist();
+  }
+
+  function renderHist() {
+    var arr = getIndex();
+    var real = [];
+    for (var i = 0; i < arr.length; i++) {
+      if (getRaw(arr[i]).trim() !== '') real.push(arr[i]);
+    }
+    histCount.textContent = '共 ' + real.length + ' 天';
+    if (!real.length) {
+      histEl.innerHTML = '<div class="empty">还没有写过。随便写一句，明天再来就有了。</div>';
+      return;
+    }
+    var html = '';
+    for (var j = 0; j < real.length && j < 60; j++) {
+      var k = real[j];
+      var parts = k.split('-');
+      var show = Number(parts[1]) + '.' + parts[2];
+      var txt = getRaw(k).replace(/\s+/g, ' ').replace(/[<>&]/g, ' ');
+      if (txt.length > 22) txt = txt.slice(0, 22) + '…';
+      html += '<div class="item" data-k="' + k + '">' +
+                '<span class="d">' + show + '</span>' +
+                '<span class="t">' + txt + '</span>' +
+                '<button class="x" data-del="' + k + '" title="删除">×</button>' +
+              '</div>';
+    }
+    histEl.innerHTML = html;
+  }
+
+  noteEl.addEventListener('input', function () {
+    updateCount();
+    scheduleSave();
+  });
+  noteEl.addEventListener('blur', function () {
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+    flush();
+  });
+
+  prevBtn.addEventListener('click', function () {
+    flush();
+    cur = new Date(cur.getTime() - 86400000);
+    load();
+  });
+  nextBtn.addEventListener('click', function () {
+    flush();
+    var n = new Date(cur.getTime() + 86400000);
+    if (n > today) return;
+    cur = n;
+    load();
+  });
+  document.getElementById('todayBtn').addEventListener('click', function () {
+    flush();
+    cur = new Date(today);
+    load();
+  });
+
+  histEl.addEventListener('click', function (e) {
+    var del = e.target.getAttribute && e.target.getAttribute('data-del');
+    if (del) {
+      e.stopPropagation();
+      if (!window.confirm('删掉 ' + del + ' 这一天？')) return;
+      setRaw(del, '');
+      touchIndex(del, false);
+      if (key(cur) === del) { noteEl.value = ''; updateCount(); }
+      renderHist();
+      return;
+    }
+    var row = e.target;
+    while (row && row !== histEl && !(row.getAttribute && row.getAttribute('data-k'))) row = row.parentNode;
+    if (!row || row === histEl || !row.getAttribute) return;
+    var k = row.getAttribute('data-k').split('-');
+    flush();
+    cur = new Date(Number(k[0]), Number(k[1]) - 1, Number(k[2]));
+    load();
+    window.scrollTo(0, 0);
+  });
+
+  function allText() {
+    var arr = getIndex().slice().sort();
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var body = getRaw(arr[i]).trim();
+      if (!body) continue;
+      out.push(arr[i] + '\n' + body + '\n');
+    }
+    return out.length ? out.join('\n') : '';
+  }
+
+  document.getElementById('copyBtn').addEventListener('click', function () {
+    var t = allText();
+    if (!t) { alert('还没有内容可以复制'); return; }
+    var ta = document.createElement('textarea');
+    ta.value = t;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    alert(ok ? '已经全部复制，去粘贴吧' : '复制没成功，可以试试“导出为文件”');
+  });
+
+  document.getElementById('exportBtn').addEventListener('click', function () {
+    var t = allText();
+    if (!t) { alert('还没有内容可以导出'); return; }
+    try {
+      var blob = new Blob([t], { type: 'text/plain;charset=utf-8' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = '我们的每日记录.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    } catch (e) {
+      alert('这个浏览器不支持直接下载，先用“复制全部”吧');
+    }
+  });
+
+  window.addEventListener('beforeunload', function () { flush(); });
+
+  load();
+})();
+</script>
 </body>
 </html>
