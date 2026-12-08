@@ -27,26 +27,61 @@
     -webkit-background-clip:text;background-clip:text;color:transparent;
   }
   .lead{margin-top:14px;font-size:13.5px;line-height:2;color:#b8a596;letter-spacing:.06em}
+
   .wall{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:38px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:34px;
   }
-  .slot{
-    aspect-ratio:4/5;border-radius:6px;position:relative;overflow:hidden;
-    background:linear-gradient(140deg,rgba(255,214,150,.07),rgba(120,80,60,.05));
-    border:1px solid rgba(255,206,140,.14);
-    display:flex;align-items:center;justify-content:center;
-    transition:.4s;
+  .ph{
+    position:relative;display:block;border:0;padding:0;background:none;
+    cursor:pointer;border-radius:6px;overflow:hidden;
+    box-shadow:0 14px 30px -16px rgba(0,0,0,.8);
+    transition:transform .35s ease,box-shadow .35s ease;
+    -webkit-tap-highlight-color:transparent;
   }
-  .slot:hover{border-color:rgba(255,206,140,.4);background:rgba(255,214,150,.1);transform:translateY(-3px)}
-  .slot span{font-size:11px;letter-spacing:.18em;color:rgba(210,188,168,.38)}
+  .ph:hover{transform:translateY(-4px);box-shadow:0 20px 40px -16px rgba(0,0,0,.9)}
+  .ph img{
+    display:block;width:100%;aspect-ratio:4/5;object-fit:cover;
+    background:#241a13;transition:transform .6s ease;
+    -webkit-user-drag:none;
+  }
+  .ph:hover img{transform:scale(1.04)}
+  .ph figcaption{
+    position:absolute;left:0;right:0;bottom:0;
+    padding:26px 12px 10px;
+    font-size:12px;letter-spacing:.14em;color:#f6e9d4;text-align:left;
+    background:linear-gradient(0deg,rgba(20,13,8,.82),rgba(20,13,8,0));
+    display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .ph figcaption em{
+    font-style:normal;font-family:Georgia,serif;font-size:10.5px;
+    color:rgba(246,233,212,.55);letter-spacing:.1em;
+  }
+
+  .viewer{
+    position:fixed;inset:0;z-index:30;display:none;
+    background:rgba(10,7,5,.94);
+    align-items:center;justify-content:center;
+    padding:24px;
+  }
+  .viewer.on{display:flex}
+  .viewer img{
+    max-width:100%;max-height:100%;border-radius:6px;
+    box-shadow:0 30px 80px rgba(0,0,0,.7);
+  }
+  .viewer .tip{
+    position:absolute;bottom:26px;left:0;right:0;text-align:center;
+    font-size:11.5px;letter-spacing:.24em;color:rgba(230,214,192,.5);
+  }
+
   .note{
-    margin-top:34px;padding:16px 18px;border-radius:12px;
+    margin-top:30px;padding:16px 18px;border-radius:12px;
     background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
     font-size:12.5px;line-height:1.95;color:#b8a596;letter-spacing:.04em;
   }
   @media(max-width:560px){
     .wall{grid-template-columns:repeat(2,1fr);gap:12px}
     h1{font-size:24px}
+    .ph figcaption{font-size:11px;padding:20px 10px 8px}
   }
 </style>
 </head>
@@ -54,20 +89,47 @@
 <div class="wrap">
   <a class="back" href="../">← 回到房间</a>
   <h1>照片墙</h1>
-  <p class="lead">这面墙还空着。等把照片挑出来，一张一张挂上去。</p>
+  <p class="lead">六张画，六件我们常做的事。等有了真的照片，再一张一张换下来。</p>
 
   <div class="wall">
-    <div class="slot"><span>待挂</span></div>
-    <div class="slot"><span>待挂</span></div>
-    <div class="slot"><span>待挂</span></div>
-    <div class="slot"><span>待挂</span></div>
-    <div class="slot"><span>待挂</span></div>
-    <div class="slot"><span>待挂</span></div>
+    <button class="ph" data-src="p1.jpg"><img src="p1.jpg" alt="一起吃火锅" loading="lazy"><figcaption>一起吃火锅<em>01</em></figcaption></button>
+    <button class="ph" data-src="p2.jpg"><img src="p2.jpg" alt="一起看电影" loading="lazy"><figcaption>一起看电影<em>02</em></figcaption></button>
+    <button class="ph" data-src="p3.jpg"><img src="p3.jpg" alt="一起做饭" loading="lazy"><figcaption>一起做饭<em>03</em></figcaption></button>
+    <button class="ph" data-src="p4.jpg"><img src="p4.jpg" alt="一起逛超市" loading="lazy"><figcaption>一起逛超市<em>04</em></figcaption></button>
+    <button class="ph" data-src="p5.jpg"><img src="p5.jpg" alt="窝在沙发" loading="lazy"><figcaption>窝在沙发<em>05</em></figcaption></button>
+    <button class="ph" data-src="p6.jpg"><img src="p6.jpg" alt="一起散步" loading="lazy"><figcaption>一起散步<em>06</em></figcaption></button>
   </div>
 
   <div class="note">
-    现在这里只是六个空框。把照片发给我，我可以按时间顺序一张张填进来，也可以做成“每次刷新随机露一张”。
+    这些是照着“我们的日常”画的：火锅、电影、做饭、超市、沙发、散步。想再加一件事——比如一起旅行、一起养猫——跟我说，我照同一套画风再画一张挂上去。
   </div>
 </div>
+
+<div class="viewer" id="viewer">
+  <img id="viewerImg" src="" alt="">
+  <div class="tip">轻触任意处关闭</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var viewer = document.getElementById('viewer');
+  var viewerImg = document.getElementById('viewerImg');
+  var phs = document.querySelectorAll('.ph');
+  for (var i = 0; i < phs.length; i++) {
+    (function (el) {
+      el.addEventListener('click', function (e) {
+        e.preventDefault();
+        viewerImg.src = el.getAttribute('data-src');
+        viewer.classList.add('on');
+      });
+    })(phs[i]);
+  }
+  viewer.addEventListener('click', function () {
+    viewer.classList.remove('on');
+    viewerImg.src = '';
+  });
+})();
+</script>
 </body>
 </html>
