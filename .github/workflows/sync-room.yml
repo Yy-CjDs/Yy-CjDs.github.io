@@ -1,4 +1,4 @@
-name: sync-room
+name: sync-assets
 on:
   workflow_dispatch:
   push:
@@ -11,18 +11,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Fetch room image
+      - name: Fetch images
         run: |
-          curl -L --fail --retry 3 --max-time 180 -o room.jpg "https://aka.doubaocdn.com/s/ZCGIn8gGh6"
-          ls -l room.jpg
-      - name: Commit room.jpg
+          set -e
+          curl -sSL --fail --retry 3 --max-time 180 -o room.jpg "https://aka.doubaocdn.com/s/ZCGIn8gGh6"
+          mkdir -p photos
+          curl -sSL --fail --retry 3 --max-time 120 -o photos/p1.jpg "https://aka.doubaocdn.com/s/zzYXlFFS2a"
+          curl -sSL --fail --retry 3 --max-time 120 -o photos/p2.jpg "https://aka.doubaocdn.com/s/rf6nk3Mauh"
+          curl -sSL --fail --retry 3 --max-time 120 -o photos/p3.jpg "https://aka.doubaocdn.com/s/5pKkLxzyID"
+          curl -sSL --fail --retry 3 --max-time 120 -o photos/p4.jpg "https://aka.doubaocdn.com/s/xwQEhoD4hH"
+          curl -sSL --fail --retry 3 --max-time 120 -o photos/p5.jpg "https://aka.doubaocdn.com/s/ciBXTYQQMq"
+          curl -sSL --fail --retry 3 --max-time 120 -o photos/p6.jpg "https://aka.doubaocdn.com/s/pQr52T7VVH"
+          ls -l room.jpg photos
+      - name: Commit images
         run: |
-          git config user.name "room-sync"
-          git config user.email "room-sync@users.noreply.github.com"
-          git add room.jpg
+          git config user.name "asset-sync"
+          git config user.email "asset-sync@users.noreply.github.com"
+          git add room.jpg photos
           if git diff --cached --quiet; then
-            echo "already up to date"
+            echo "no change"
           else
-            git commit -m "room.jpg 1440px 高清"
+            git commit -m "sync room and wall images"
             git push
           fi
