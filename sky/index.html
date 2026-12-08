@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1322">
+<title>窗外的天 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
+    color:#f6efe2;overflow:hidden;background:#0c1322;
+  }
+
+  /* 天空 */
+  #sky{
+    position:fixed;inset:0;
+    transition:background 1.2s ease;
+  }
+  #haze{
+    position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 100%,rgba(255,255,255,.10),rgba(255,255,255,0) 62%);
+  }
+
+  /* 星 */
+  #stars{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
+  #stars i{
+    position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;
+    animation:tw 3.6s ease-in-out infinite;
+  }
+  @keyframes tw{0%,100%{opacity:.25}50%{opacity:.95}}
+
+  /* 日月 */
+  #orb{
+    position:fixed;width:74px;height:74px;border-radius:50%;
+    transition:left 1.2s linear,top 1.2s linear,background .8s ease,box-shadow .8s ease,opacity .8s ease;
+  }
+
+  /* 云 */
+  #clouds{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  .cloud{
+    position:absolute;border-radius:50%;
+    background:radial-gradient(circle at 50% 56%,rgba(255,255,255,.88),rgba(255,255,255,.44) 54%,rgba(255,255,255,0) 74%);
+    filter:blur(7px);
+    animation:drift linear infinite;
+  }
+  @keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+
+  /* 雨 */
+  #rain{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  #rain i{
+    position:absolute;top:-20%;width:1.5px;height:64px;border-radius:2px;
+    background:linear-gradient(180deg,rgba(214,236,255,0),rgba(214,236,255,.72));
+    animation:fall linear infinite;
+  }
+  @keyframes fall{from{transform:translateY(-15vh)}to{transform:translateY(115vh)}}
+
+  /* 雪 */
+  #snow{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+  #snow i{
+    position:absolute;top:-6%;border-radius:50%;background:#fff;
+    filter:blur(.4px);animation:sfall linear infinite;
+  }
+  @keyframes sfall{
+    from{transform:translate3d(0,-8vh,0)}
+    to{transform:translate3d(4vw,108vh,0)}
+  }
+
+  /* 窗框 */
+  .frame{
+    position:fixed;inset:0;pointer-events:none;
+    box-shadow:inset 0 0 0 10px rgba(247,241,230,.9),inset 0 0 0 12px rgba(120,96,70,.45),
+               inset 0 0 90px 30px rgba(20,14,8,.42);
+  }
+  .frame::before,.frame::after{
+    content:"";position:absolute;background:rgba(247,241,230,.92);
+    box-shadow:0 0 0 1px rgba(120,96,70,.4);
+  }
+  .frame::before{left:50%;top:0;bottom:0;width:9px;margin-left:-4.5px}
+  .frame::after{top:50%;left:0;right:0;height:9px;margin-top:-4.5px}
+  .sill{
+    position:fixed;left:0;right:0;bottom:0;height:64px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(58,38,24,.0),rgba(58,38,24,.55) 40%,rgba(38,24,14,.9));
+  }
+
+  /* 顶部返回 */
+  .back{
+    position:fixed;left:18px;top:16px;z-index:6;
+    padding:7px 14px;border-radius:999px;
+    background:rgba(20,14,10,.42);border:1px solid rgba(255,244,220,.24);
+    color:#f7ecd8;text-decoration:none;font-size:12px;letter-spacing:.1em;
+    backdrop-filter:blur(8px);
+  }
+
+  /* 信息卡 */
+  .card{
+    position:fixed;left:50%;bottom:76px;transform:translateX(-50%);
+    width:min(92vw,430px);z-index:6;
+    padding:18px 20px 16px;border-radius:20px;
+    background:rgba(18,14,12,.5);
+    border:1px solid rgba(255,240,214,.16);
+    box-shadow:0 24px 60px rgba(0,0,0,.45);
+    backdrop-filter:blur(16px);
+  }
+  .where{
+    display:flex;justify-content:space-between;align-items:baseline;
+    font-size:10.5px;letter-spacing:.2em;color:rgba(246,235,216,.62);
+  }
+  .where b{font-weight:500;color:#ffd9a0;letter-spacing:.14em}
+  .now{
+    margin-top:10px;display:flex;align-items:flex-end;gap:12px;
+  }
+  .now .t{
+    font-family:Georgia,"Songti SC",serif;font-size:56px;line-height:.9;
+    letter-spacing:-.02em;font-weight:500;
+    text-shadow:0 6px 24px rgba(0,0,0,.4);
+  }
+  .now .t span{font-size:20px;vertical-align:top;letter-spacing:0;opacity:.8}
+  .now .d{flex:1;padding-bottom:8px}
+  .now .d b{display:block;font-size:16px;font-weight:600;letter-spacing:.08em;color:#fff6e6}
+  .now .d em{
+    display:block;margin-top:5px;font-style:normal;font-size:11.5px;
+    letter-spacing:.1em;color:rgba(246,235,216,.66);
+  }
+  .grid{
+    margin-top:16px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;
+    padding-top:14px;border-top:1px solid rgba(255,240,214,.12);
+  }
+  .grid div{text-align:center}
+  .grid s{
+    display:block;text-decoration:none;font-size:9.5px;letter-spacing:.16em;
+    color:rgba(246,235,216,.48);margin-bottom:6px;
+  }
+  .grid b{
+    display:block;font-size:12.5px;font-weight:500;letter-spacing:.04em;
+    color:#f7ecd6;font-family:Georgia,"PingFang SC",serif;
+  }
+  .foot{
+    margin-top:14px;font-size:10.5px;letter-spacing:.1em;
+    color:rgba(246,235,216,.42);display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .foot button{
+    border:0;background:none;color:rgba(255,214,150,.72);font-size:10.5px;
+    letter-spacing:.12em;cursor:pointer;padding:2px 0;
+  }
+
+  @media(max-height:640px){
+    .card{padding:14px 16px 12px;bottom:70px}
+    .now .t{font-size:44px}
+    .grid{margin-top:12px;padding-top:11px}
+  }
+</style>
+</head>
+<body>
+
+<div id="sky"></div>
+<div id="haze"></div>
+<div id="stars"></div>
+<div id="orb"></div>
+<div id="clouds"></div>
+<div id="rain"></div>
+<div id="snow"></div>
+<div class="frame"></div>
+<div class="sill"></div>
+
+<a class="back" href="../">← 回到屋里</a>
+
+<div class="card">
+  <div class="where">
+    <b id="city">呼和浩特</b>
+    <span id="clock">—</span>
+  </div>
+  <div class="now">
+    <div class="t" id="temp">—<span>°</span></div>
+    <div class="d">
+      <b id="cond">看窗外</b>
+      <em id="feel">正在取天气…</em>
+    </div>
+  </div>
+  <div class="grid">
+    <div><s>今日</s><b id="range">—</b></div>
+    <div><s>体感</s><b id="feel2">—</b></div>
+    <div><s>日出</s><b id="sunrise">—</b></div>
+    <div><s>日落</s><b id="sunset">—</b></div>
+  </div>
+  <div class="foot">
+    <span id="stamp">—</span>
+    <button id="refresh">刷新</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LAT = 40.8424, LON = 111.7490;
+  var TZ = 'Asia/Shanghai';
+  var CITY = '呼和浩特';
+  var CACHE_KEY = 'cottage-weather-hh';
+  var TTL = 10 * 60 * 1000;
+
+  var skyEl = document.getElementById('sky');
+  var starEl = document.getElementById('stars');
+  var orb = document.getElementById('orb');
+  var cloudsEl = document.getElementById('clouds');
+  var rainEl = document.getElementById('rain');
+  var snowEl = document.getElementById('snow');
+  var clockEl = document.getElementById('clock');
+  var tempEl = document.getElementById('temp');
+  var condEl = document.getElementById('cond');
+  var feelEl = document.getElementById('feel');
+  var rangeEl = document.getElementById('range');
+  var feel2El = document.getElementById('feel2');
+  var sunriseEl = document.getElementById('sunrise');
+  var sunsetEl = document.getElementById('sunset');
+  var stampEl = document.getElementById('stamp');
+
+  /* ---------- 天气码 → 中文 ---------- */
+  function wx(code) {
+    if (code === 0) return { t: '晴', k: 'sun' };
+    if (code === 1) return { t: '大部晴', k: 'sun' };
+    if (code === 2) return { t: '多云', k: 'cloud' };
+    if (code === 3) return { t: '阴', k: 'cloud' };
+    if (code === 45 || code === 48) return { t: '有雾', k: 'cloud' };
+    if (code >= 51 && code <= 57) return { t: '毛毛雨', k: 'rain' };
+    if (code >= 61 && code <= 65) return { t: '下雨', k: 'rain' };
+    if (code === 66 || code === 67) return { t: '冻雨', k: 'rain' };
+    if (code >= 71 && code <= 75) return { t: '下雪', k: 'snow' };
+    if (code === 77) return { t: '雪粒', k: 'snow' };
+    if (code >= 80 && code <= 82) return { t: '阵雨', k: 'rain' };
+    if (code === 85 || code === 86) return { t: '阵雪', k: 'snow' };
+    if (code >= 95) return { t: '雷雨', k: 'rain' };
+    return { t: '多云', k: 'cloud' };
+  }
+
+  /* ---------- 时段 ---------- */
+  var PERIODS = {
+    night:   { a: '#050a15', b: '#0b1730', c: '#182640', name: '夜里' },
+    dawn:    { a: '#1a1a30', b: '#5c4468', c: '#df9a68', name: '清晨' },
+    morning: { a: '#4e86b4', b: '#8fbdd8', c: '#e5dfc6', name: '上午' },
+    noon:    { a: '#2f7cb8', b: '#7dbede', c: '#dbe8ea', name: '中午' },
+    after:   { a: '#4a86b0', b: '#a2c4d6', c: '#e9d8bd', name: '下午' },
+    dusk:    { a: '#26264a', b: '#a95f6b', c: '#efa96b', name: '黄昏' }
+  };
+
+  function min2(str) {
+    if (!str) return null;
+    var p = String(str).split('T');
+    if (p.length < 2) return null;
+    var hm = p[1].split(':');
+    return Number(hm[0]) * 60 + Number(hm[1]);
+  }
+  function nowMin(d) { return d.getHours() * 60 + d.getMinutes(); }
+
+  function periodOf(now, rise, set) {
+    var m = nowMin(now);
+    if (rise == null) rise = 7 * 60 + 40;
+    if (set == null) set = 17 * 60 + 5;
+    if (m < rise - 70) return 'night';
+    if (m < rise + 45) return 'dawn';
+    if (m < rise + 150) return 'morning';
+    if (m < 14 * 60) return 'noon';
+    if (m < set - 70) return 'after';
+    if (m < set + 40) return 'dusk';
+    return 'night';
+  }
+
+  function paintSky(period) {
+    var p = PERIODS[period] || PERIODS.after;
+    skyEl.style.background =
+      'linear-gradient(180deg,' + p.a + ' 0%,' + p.b + ' 52%,' + p.c + ' 100%)';
+    var isNight = (period === 'night');
+    starEl.style.opacity = isNight ? '1' : '0';
+  }
+
+  /* ---------- 日月位置 ---------- */
+  function placeOrb(period, now, rise, set) {
+    var m = nowMin(now);
+    var isNight = (period === 'night');
+    var p;
+    if (!isNight) {
+      if (rise == null) rise = 464;
+      if (set == null) set = 1025;
+      p = (m - rise) / Math.max(1, (set - rise));
+      if (p < 0) p = 0;
+      if (p > 1) p = 1;
+    } else {
+      var from = (set == null ? 1025 : set);
+      var to = (rise == null ? 464 : rise) + 1440;
+      var mm = m < from ? m + 1440 : m;
+      p = (mm - from) / Math.max(1, (to - from));
+      if (p < 0) p = 0;
+      if (p > 1) p = 1;
+    }
+    var x = 12 + 76 * p;
+    var y = 74 - Math.sin(Math.PI * p) * 52;
+
+    orb.style.left = 'calc(' + x + '% - 37px)';
+    orb.style.top = 'calc(' + y + '% - 37px)';
+
+    if (isNight) {
+      orb.style.background = 'radial-gradient(circle at 36% 34%,#fdfbf2,#dfe6ee 58%,#c3ccdb)';
+      orb.style.boxShadow = '0 0 42px 12px rgba(214,228,250,.35),0 0 120px 40px rgba(150,178,220,.18)';
+      orb.style.opacity = '1';
+    } else if (period === 'dusk' || period === 'dawn') {
+      orb.style.background = 'radial-gradient(circle at 50% 50%,#fff3d2,#ffb374 62%,#f18b4e)';
+      orb.style.boxShadow = '0 0 46px 14px rgba(255,170,110,.42),0 0 130px 50px rgba(255,140,90,.22)';
+      orb.style.opacity = '1';
+    } else {
+      orb.style.background = 'radial-gradient(circle at 44% 40%,#fffdf2,#ffeeb8 66%,#ffdf8f)';
+      orb.style.boxShadow = '0 0 46px 14px rgba(255,240,190,.5),0 0 140px 60px rgba(255,225,150,.28)';
+      orb.style.opacity = '1';
+    }
+  }
+
+  /* ---------- 粒子 ---------- */
+  function initStars() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 58; i++) {
+      var s = document.createElement('i');
+      s.style.left = (Math.random() * 100).toFixed(2) + '%';
+      s.style.top = (Math.random() * 62).toFixed(2) + '%';
+      var sz = Math.random() < .8 ? 2 : 3;
+      s.style.width = sz + 'px';
+      s.style.height = sz + 'px';
+      s.style.animationDelay = (Math.random() * 4).toFixed(2) + 's';
+      s.style.opacity = (0.3 + Math.random() * 0.7).toFixed(2);
+      frag.appendChild(s);
+    }
+    starEl.appendChild(frag);
+  }
+
+  function initClouds(kind) {
+    cloudsEl.innerHTML = '';
+    if (kind === 'none') return;
+    var n = kind === 'many' ? 5 : 3;
+    for (var i = 0; i < n; i++) {
+      var c = document.createElement('div');
+      c.className = 'cloud';
+      var w = 220 + Math.random() * 240;
+      c.style.width = w + 'px';
+      c.style.height = (w * 0.42) + 'px';
+      c.style.top = (6 + Math.random() * 46) + '%';
+      c.style.opacity = kind === 'many' ? (0.30 + Math.random() * 0.22).toFixed(2) : (0.10 + Math.random() * 0.14).toFixed(2);
+      c.style.animationDuration = (46 + Math.random() * 46) + 's';
+      c.style.animationDelay = '-' + (Math.random() * 40).toFixed(0) + 's';
+      cloudsEl.appendChild(c);
+    }
+  }
+
+  function initRain() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 42; i++) {
+      var d = document.createElement('i');
+      d.style.left = (Math.random() * 100).toFixed(2) + '%';
+      d.style.animationDuration = (0.5 + Math.random() * 0.5).toFixed(2) + 's';
+      d.style.animationDelay = '-' + (Math.random() * 2).toFixed(2) + 's';
+      d.style.opacity = (0.25 + Math.random() * 0.45).toFixed(2);
+      d.style.height = (46 + Math.random() * 40).toFixed(0) + 'px';
+      frag.appendChild(d);
+    }
+    rainEl.appendChild(frag);
+  }
+
+  function initSnow() {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 46; i++) {
+      var f = document.createElement('i');
+      var sz = 2 + Math.random() * 4;
+      f.style.width = sz + 'px';
+      f.style.height = sz + 'px';
+      f.style.left = (Math.random() * 100).toFixed(2) + '%';
+      f.style.opacity = (0.4 + Math.random() * 0.55).toFixed(2);
+      f.style.animationDuration = (7 + Math.random() * 9).toFixed(2) + 's';
+      f.style.animationDelay = '-' + (Math.random() * 12).toFixed(2) + 's';
+      frag.appendChild(f);
+    }
+    snowEl.appendChild(frag);
+  }
+
+  function applyWeather(kind) {
+    rainEl.style.display = (kind === 'rain') ? 'block' : 'none';
+    snowEl.style.display = (kind === 'snow') ? 'block' : 'none';
+  }
+
+  /* ---------- 渲染 ---------- */
+  var state = { cur: null, daily: null };
+  var lastKind = null;
+
+  function pad(n) { return ('0' + n).slice(-2); }
+
+  function render() {
+    var now = new Date();
+    var rise = state.daily ? min2(state.daily.sunrise[0]) : null;
+    var set = state.daily ? min2(state.daily.sunset[0]) : null;
+    var period = periodOf(now, rise, set);
+
+    paintSky(period);
+    placeOrb(period, now, rise, set);
+    clockEl.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' · ' + PERIODS[period].name;
+
+    if (state.cur) {
+      var c = state.cur;
+      var w = wx(c.weather_code);
+      tempEl.innerHTML = Math.round(c.temperature_2m) + '<span>°</span>';
+      condEl.textContent = w.t;
+      feelEl.textContent = '体感 ' + Math.round(c.apparent_temperature) + '° · 湿度 ' + Math.round(c.relative_humidity_2m) + '%';
+      feel2El.textContent = Math.round(c.apparent_temperature) + '°';
+      if (lastKind !== w.k) {
+        lastKind = w.k;
+        applyWeather(w.k);
+        initClouds(w.k === 'cloud' ? 'many' : (w.k === 'rain' || w.k === 'snow') ? 'many' : 'few');
+        if (w.k === 'rain') initRain();
+        if (w.k === 'snow') initSnow();
+      }
+    }
+    if (state.daily) {
+      var d = state.daily;
+      rangeEl.textContent = Math.round(d.temperature_2m_min[0]) + '° ~ ' + Math.round(d.temperature_2m_max[0]) + '°';
+      sunriseEl.textContent = (d.sunrise[0] || '').split('T')[1] || '—';
+      sunsetEl.textContent = (d.sunset[0] || '').split('T')[1] || '—';
+    }
+  }
+
+  function stamp() {
+    var d = new Date();
+    stampEl.textContent = CITY + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ' 更新';
+  }
+
+  function fromCache() {
+    try {
+      var raw = sessionStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.at) return null;
+      if (new Date().getTime() - o.at > TTL) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function applyData(o) {
+    if (!o || !o.cur) return;
+    state.cur = o.cur;
+    state.daily = o.daily;
+    render();
+    stamp();
+  }
+
+  function load(force) {
+    if (!force) {
+      var c = fromCache();
+      if (c) { applyData(c); return; }
+    }
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset' +
+      '&timezone=' + encodeURIComponent(TZ) + '&forecast_days=1';
+
+    var done = false;
+    var to = setTimeout(function () { if (!done) fail(); }, 9000);
+
+    function fail() {
+      if (done) return;
+      done = true;
+      clearTimeout(to);
+      feelEl.textContent = '天气没连上，过会儿刷新试试';
+      condEl.textContent = '看窗外';
+      stampEl.textContent = '此刻只跟着时间走';
+    }
+
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = 9000;
+      xhr.onload = function () {
+        if (done) return;
+        done = true;
+        clearTimeout(to);
+        if (xhr.status !== 200) { fail(); return; }
+        try {
+          var j = JSON.parse(xhr.responseText);
+          var o = { at: new Date().getTime(), cur: j.current, daily: j.daily };
+          try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(o)); } catch (e) {}
+          applyData(o);
+        } catch (e) { fail(); }
+      };
+      xhr.onerror = xhr.ontimeout = fail;
+      xhr.send();
+    } catch (e) { fail(); }
+  }
+
+  document.getElementById('refresh').addEventListener('click', function () {
+    feelEl.textContent = '正在取天气…';
+    load(true);
+  });
+
+  initStars();
+  initClouds('few');
+  render();
+  stamp();
+  load(false);
+
+  setInterval(function () {
+    render();
+    stamp();
+  }, 30000);
+
+  setInterval(function () { load(true); }, TTL);
+
+})();
+</script>
+</body>
+</html>
