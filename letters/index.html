@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>信 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%,#1b1210 0%,#0d0908 55%,#070505 100%);
+    color:#e8ddd2;min-height:100vh;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:0 22px 80px;
+  }
+  .back{
+    display:inline-block;margin:26px 0 0;color:#c9b6a4;text-decoration:none;
+    font-size:13px;letter-spacing:.1em;opacity:.72;transition:.3s;
+  }
+  .back:hover{opacity:1;color:#ffd88a}
+  .wrap{max-width:640px;margin:0 auto}
+
+  h1{
+    margin-top:34px;font-size:28px;letter-spacing:.18em;font-weight:600;
+    font-family:"Songti SC","SimSun",Georgia,serif;
+    background:linear-gradient(96deg,#fff8e6,#ffd580 55%,#eda244);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+
+  .paper{
+    margin-top:30px;padding:38px 34px 44px;border-radius:4px;
+    background:linear-gradient(160deg,#f3ead9,#e8dcc6);
+    box-shadow:0 26px 60px -24px rgba(0,0,0,.8), inset 0 0 60px rgba(160,130,90,.18);
+    color:#3c2f22;position:relative;
+    background-image:
+      linear-gradient(160deg,#f3ead9,#e8dcc6),
+      repeating-linear-gradient(0deg,transparent,transparent 33px,rgba(150,120,85,.16) 33px,rgba(150,120,85,.16) 34px);
+    background-blend-mode:normal;
+    background-size:100% 100%,100% 34px;
+  }
+  .paper::before{
+    content:"";position:absolute;left:52px;top:0;bottom:0;width:1px;
+    background:rgba(190,120,100,.3);
+  }
+  .paper p{
+    font-family:"Songti SC","SimSun",Georgia,serif;
+    font-size:15.5px;line-height:34px;letter-spacing:.05em;
+    text-indent:2em;
+  }
+  .sign{
+    margin-top:18px;text-align:right;
+    font-family:"Songti SC","SimSun",Georgia,serif;font-size:14px;color:#5a4733;
+    line-height:34px;letter-spacing:.08em;
+  }
+  .note{
+    margin-top:26px;padding:16px 18px;border-radius:12px;
+    background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
+    font-size:12.5px;line-height:1.95;color:#b8a596;letter-spacing:.04em;
+  }
+  @media(max-width:560px){
+    .paper{padding:28px 22px 34px}
+    h1{font-size:23px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← 回到房间</a>
+  <h1>信</h1>
+
+  <div class="paper">
+    <p>信封里现在只有一张纸。话还没写完，先空着，等哪天想好了再落笔。</p>
+    <p>这张纸会一直放在桌上。你写一句，我写一句，攒够了就是我们的信。</p>
+    <div class="sign">—— 还没有落款</div>
+  </div>
+
+  <div class="note">
+    想往里面写字，或者想做成“每天自动换成一句话”，都可以告诉我。也可以先说一句你想写的话，我把它印上去。
+  </div>
+</div>
+</body>
+</html>
