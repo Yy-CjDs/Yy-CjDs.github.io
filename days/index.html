@@ -21,9 +21,9 @@
   .back:hover{opacity:1;color:#ffd88a}
   .wrap{max-width:620px;margin:0 auto;text-align:center}
 
-  .cap{margin-top:60px;font-size:12px;letter-spacing:.44em;color:rgba(201,182,164,.6)}
+  .cap{margin-top:52px;font-size:12px;letter-spacing:.44em;color:rgba(201,182,164,.6)}
   #num{
-    margin-top:18px;
+    margin-top:16px;
     font-family:Georgia,"Songti SC",serif;font-weight:600;
     font-size:clamp(72px,20vw,132px);line-height:1;
     background:linear-gradient(96deg,#fff8e6,#ffd580 55%,#eda244);
@@ -32,18 +32,60 @@
   }
   #unit{margin-top:6px;font-size:13px;letter-spacing:.4em;color:rgba(201,182,164,.55)}
 
-  .lines{margin-top:56px;text-align:left;border-top:1px solid rgba(255,206,140,.12)}
+  .lines{margin-top:44px;text-align:left;border-top:1px solid rgba(255,206,140,.12)}
   .row{
     display:flex;justify-content:space-between;align-items:baseline;
-    padding:16px 4px;border-bottom:1px solid rgba(255,206,140,.09);
+    padding:15px 4px;border-bottom:1px solid rgba(255,206,140,.09);
     font-size:13.5px;letter-spacing:.06em;color:#b8a596;
   }
   .row b{font-family:Georgia,serif;font-size:16px;color:#ffd88a;font-weight:600}
-  .note{
-    margin-top:30px;padding:16px 18px;border-radius:12px;text-align:left;
-    background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
-    font-size:12.5px;line-height:1.95;color:#b8a596;letter-spacing:.04em;
+
+  .sec{margin-top:40px;text-align:left}
+  .sec h2{
+    font-family:"Songti SC","SimSun",serif;font-size:14px;font-weight:600;
+    letter-spacing:.16em;color:#ecd9b7;
   }
+  .sec .hint{margin-top:7px;font-size:11px;letter-spacing:.08em;color:#7d6d5b}
+
+  .card{
+    margin-top:12px;padding:13px 14px;border-radius:13px;
+    background:rgba(255,240,210,.045);border:1px solid rgba(255,240,210,.09);
+  }
+  .chead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .chead .nm{font-size:13.5px;letter-spacing:.1em;color:#f6e8cf}
+  .chead .dt{flex:none;font-family:Georgia,serif;font-size:11.5px;color:#9b8a72}
+  .cmeta{margin-top:6px;font-size:11px;letter-spacing:.06em;color:#c9a76f}
+  .card textarea{
+    width:100%;margin-top:9px;padding:9px 11px;border-radius:10px;resize:vertical;
+    min-height:54px;font-size:12.5px;line-height:1.8;color:#efe2cc;
+    font-family:inherit;letter-spacing:.02em;
+    background:rgba(255,240,210,.045);border:1px solid rgba(255,240,210,.11);
+    outline:none;-webkit-appearance:none;
+  }
+  .card textarea:focus{border-color:rgba(255,196,116,.42)}
+  .card .del{
+    float:right;margin:-2px -2px 0 8px;padding:0 5px;border:0;background:none;
+    color:#6f6049;font-size:15px;cursor:pointer;line-height:1;
+  }
+
+  .addbox{margin-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .addbox input{
+    flex:1;min-width:96px;padding:10px 12px;border-radius:11px;font-size:12.5px;
+    color:#f4e9d8;background:rgba(255,240,210,.05);
+    border:1px solid rgba(255,240,210,.13);outline:none;-webkit-appearance:none;
+  }
+  .addbox input[type=date]{flex:0 0 138px;color-scheme:dark}
+  .addbox button{
+    flex:0 0 auto;padding:0 16px;border-radius:11px;cursor:pointer;font-size:12.5px;
+    letter-spacing:.1em;color:#ffe9c4;
+    background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);
+  }
+  .note{
+    margin-top:26px;padding:15px 17px;border-radius:12px;text-align:left;
+    background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
+    font-size:12px;line-height:1.95;color:#a89madd;letter-spacing:.04em;
+  }
+  .tip{margin-top:20px;font-size:10.5px;line-height:1.9;color:#6f5f4b;letter-spacing:.05em;text-align:left}
 </style>
 </head>
 <body>
@@ -61,15 +103,28 @@
     <div class="row"><span>下一个纪念日</span><b id="dnext">—</b></div>
   </div>
 
-  <div class="note" id="note">
-    纪念日还没填。填上以后，这里的数字会每天自己往上走。
+  <div class="sec">
+    <h2>我们记住的日子</h2>
+    <p class="hint">每个日子下面都能写备注，写完自己就存了</p>
+    <div id="cards"></div>
+    <div class="addbox">
+      <input id="nName" type="text" maxlength="12" placeholder="比如 第一次见面">
+      <input id="nDate" type="date">
+      <button id="nAdd" type="button">记住</button>
+    </div>
   </div>
+
+  <div class="note" id="note">
+    从在一起那天算起，这里的数字每天自己往上走。
+  </div>
+  <p class="tip">备注存在本机；等小屋接上云端，两个人在不同手机上看到的是同一份。</p>
 </div>
 
+<script src="../store.js"></script>
 <script>
 (function () {
   'use strict';
-
+  var S = window.RoomStore;
   var ANNIVERSARY = '2026-12-01';
 
   function parseDate(s) {
@@ -83,35 +138,111 @@
     return d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
   }
   function addDays(d, n) { return new Date(d.getTime() + n * 86400000); }
-
-  var numEl = document.getElementById('num');
-  var anv = parseDate(ANNIVERSARY);
-  if (!anv) {
-    numEl.textContent = '待填';
-    numEl.style.fontSize = 'clamp(36px,11vw,62px)';
-    numEl.style.letterSpacing = '.1em';
-    return;
+  function sod(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
   }
 
-  var today = new Date();
-  var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  var days = Math.floor((t0 - anv) / 86400000) + 1;
-  if (days < 1) days = 0;
+  var t0 = sod(new Date());
+  var numEl = document.getElementById('num');
+  var anv = parseDate(ANNIVERSARY);
 
-  numEl.textContent = String(days);
-  document.getElementById('d1').textContent = fmt(anv);
-  document.getElementById('d100').textContent = fmt(addDays(anv, 99));
-  document.getElementById('d365').textContent = fmt(addDays(anv, 364));
+  if (anv) {
+    var days = Math.floor((sod(t0) - sod(anv)) / 86400000) + 1;
+    if (days < 0) days = 0;
+    numEl.textContent = String(days);
+    document.getElementById('d1').textContent = fmt(anv);
+    document.getElementById('d100').textContent = fmt(addDays(anv, 99));
+    document.getElementById('d365').textContent = fmt(addDays(anv, 364));
+    var next = new Date(t0.getFullYear(), anv.getMonth(), anv.getDate());
+    if (next < t0) next = new Date(t0.getFullYear() + 1, anv.getMonth(), anv.getDate());
+    var left = Math.round((next - t0) / 86400000);
+    document.getElementById('dnext').textContent = left === 0 ? '就是今天' : fmt(next) + '（还有 ' + left + ' 天）';
+    document.getElementById('note').textContent =
+      '从 ' + fmt(anv) + ' 那天算起，今天是第 ' + days + ' 天。' + (left === 0 ? '今天正好是纪念日。' : '');
+  } else {
+    numEl.textContent = '待填';
+    numEl.style.fontSize = 'clamp(36px,11vw,62px)';
+  }
 
-  // 下一个周年
-  var next = new Date(t0.getFullYear(), anv.getMonth(), anv.getDate());
-  if (next < t0) next = new Date(t0.getFullYear() + 1, anv.getMonth(), anv.getDate());
-  var left = Math.round((next - t0) / 86400000);
-  document.getElementById('dnext').textContent = left === 0 ? '就是今天' : fmt(next) + '（还有 ' + left + ' 天）';
+  /* ---------- 纪念日与备注 ---------- */
+  var items = S.get('days_items', null);
+  if (Object.prototype.toString.call(items) !== '[object Array]') {
+    items = [{ id: 'seed_anv', name: '在一起', date: ANNIVERSARY, note: '', at: Date.now() }];
+    S.set('days_items', items);
+  }
 
-  document.getElementById('note').textContent =
-    '从 ' + fmt(anv) + ' 那天算起，今天是第 ' + days + ' 天。' +
-    (left === 0 ? '今天正好是纪念日。' : '');
+  var cardsEl = document.getElementById('cards');
+
+  function relOf(dateStr) {
+    var d = parseDate(dateStr);
+    if (!d) return '';
+    var n = Math.round((sod(t0) - sod(d)) / 86400000);
+    if (n === 0) return '就是今天';
+    if (n > 0) return '已经第 ' + (n + 1) + ' 天';
+    return '还有 ' + (-n) + ' 天';
+  }
+
+  function render() {
+    if (!items.length) { cardsEl.innerHTML = '<div class="hint" style="margin-top:12px">还没有日子，下面加一个</div>'; return; }
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      h += '<div class="card" data-id="' + it.id + '">' +
+        '<div class="chead"><span class="nm">' + esc(it.name) + '</span>' +
+        '<span class="dt">' + esc(it.date) + '</span></div>' +
+        '<div class="cmeta">' + esc(relOf(it.date)) +
+        '<button class="del" data-del="' + it.id + '" type="button">×</button></div>' +
+        '<textarea data-note="' + it.id + '" maxlength="300" placeholder="写点什么…">' + esc(it.note || '') + '</textarea>' +
+        '</div>';
+    }
+    cardsEl.innerHTML = h;
+  }
+
+  var saveTimer = null;
+  function saveSoon() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () { S.set('days_items', items); }, 500);
+  }
+
+  cardsEl.addEventListener('input', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-note');
+    if (!id) return;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) { items[i].note = e.target.value; items[i].at = Date.now(); break; }
+    }
+    saveSoon();
+  });
+
+  cardsEl.addEventListener('click', function (e) {
+    var id = e.target.getAttribute && e.target.getAttribute('data-del');
+    if (!id) return;
+    if (!confirm('把这个日子去掉？')) return;
+    items = items.filter(function (x) { return x.id !== id; });
+    S.set('days_items', items);
+    render();
+  });
+
+  document.getElementById('nAdd').addEventListener('click', function () {
+    var name = document.getElementById('nName').value.replace(/^\s+|\s+$/g, '');
+    var date = document.getElementById('nDate').value;
+    if (!date) { alert('选个日期'); return; }
+    if (!name) name = '一个日子';
+    items.push({ id: 'd' + Date.now(), name: name.slice(0, 12), date: date, note: '', at: Date.now() });
+    items.sort(function (a, b) { return String(a.date) < String(b.date) ? -1 : 1; });
+    S.set('days_items', items);
+    document.getElementById('nName').value = '';
+    document.getElementById('nDate').value = '';
+    render();
+  });
+
+  render();
+  S.sync('days_', function () {
+    var fresh = S.get('days_items', null);
+    if (Object.prototype.toString.call(fresh) === '[object Array]') { items = fresh; render(); }
+  });
 })();
 </script>
 </body>
