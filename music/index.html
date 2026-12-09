@@ -122,10 +122,12 @@ h1{margin-top:20px;font-family:"Songti SC","SimSun",Georgia,serif;font-size:23px
 </div>
 
 <script src='lib.js'></script>
+<script src='../store.js'></script>
 <script>
 
-var TOPIC = 'yycjds-tingge-1209b';
-var K_COUNT = 'room_music_counts_v1', K_CUS = 'room_music_custom_v1', K_REC = 'room_music_records_v1', K_WHO = 'room_music_who_v1', K_TAB = 'room_music_tab_v1';
+var S = (typeof RoomStore !== 'undefined' && RoomStore) ? RoomStore : null;
+var K_COUNT = 'music_counts', K_CUS = 'music_custom', K_WHO = 'room_music_who_v1', K_TAB = 'room_music_tab_v1';
+var K_REC = 'room_music_records_v1';
 
 var ALL = [], seen = {};
 function addSong(k, id, n, a, d, c) {
@@ -147,9 +149,32 @@ var TAB = 'rec', Q = '', cur = null, curList = [];
 
 function ls(k, dv) { try { var v = localStorage.getItem(k); return v === null ? dv : v; } catch (e) { return dv; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-function counts() { try { return JSON.parse(ls(K_COUNT, '{}')); } catch (e) { return {}; } }
-function customs() { try { return JSON.parse(ls(K_CUS, '[]')); } catch (e) { return []; } }
-function records() { try { return JSON.parse(ls(K_REC, '[]')); } catch (e) { return []; } }
+
+function kvGet(k, def) {
+  if (S) { try { return S.get(k, def); } catch (e) {} }
+  try {
+    var s = localStorage.getItem('room_' + k);
+    if (!s) return def;
+    var o = JSON.parse(s);
+    return (o && o.d !== undefined) ? o.d : def;
+  } catch (e) { return def; }
+}
+function kvSet(k, v) {
+  if (S) { try { S.set(k, v); return; } catch (e) {} }
+  try { localStorage.setItem('room_' + k, JSON.stringify({ at: Date.now(), d: v })); } catch (e) {}
+}
+
+function counts() {
+  var c = kvGet(K_COUNT, {});
+  return (c && typeof c === 'object') ? c : {};
+}
+function countsSet(c) { kvSet(K_COUNT, c); }
+function customs() {
+  var a = kvGet(K_CUS, []);
+  return Object.prototype.toString.call(a) === '[object Array]' ? a : [];
+}
+function customsSet(a) { kvSet(K_CUS, a); }
+function records() { try { return JSON.parse(ls(K_REC, '[]')) || []; } catch (e) { return []; } }
 function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
 function todayKey() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
@@ -183,7 +208,7 @@ function listFor() {
 function headText(n) {
   if (Q) return '搜到 ' + n + ' 首。';
   if (TAB === 'rec') { var d = new Date(); return '每天换一组，' + (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日的这一份，明天就不是它了。'; }
-  if (TAB === 'fav') return n ? '按播放次数排的，听得最多的在最上面。' : '还没有听过的歌，点几首就有了。';
+  if (TAB === 'fav') return n ? '两个人都听过的，听得最多的在最上面。' : '还没有听过的歌，点几首就有了。';
   if (TAB === 'hot') return '最近大家都在循环的。';
   if (TAB === 'new') return '新出的，先听个新鲜。';
   return '冬天和圣诞该有的一点点温度。';
@@ -231,7 +256,7 @@ function renderRecs() {
     box.innerHTML = '';
     return;
   }
-  document.getElementById('recHint').textContent = '一共 ' + recs.length + ' 条，从新到旧。';
+  document.getElementById('recHint').textContent = '一共 ' + recs.length + ' 条，两个人都能看到，从新到旧。';
   for (var i = 0; i < recs.length && i < 30; i++) {
     var r = recs[i], t = r.t ? new Date(r.t) : null;
     var when = t ? ((t.getMonth() + 1) + '/' + t.getDate() + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2)) : '';
@@ -244,35 +269,57 @@ function pushRecord(s) {
   var who = ls(K_WHO, '我');
   var recs = records();
   for (var i = 0; i < recs.length; i++) if (recs[i].id === s.id && Math.abs((recs[i].t || 0) - Date.now()) < 60000) return;
-  recs.unshift({ who: who, id: s.id, n: s.n, a: s.a, t: Date.now() });
+  recs.unshift({ who: who, id: String(s.id), n: s.n, a: s.a, t: Date.now() });
   if (recs.length > 60) recs = recs.slice(0, 60);
   lsSet(K_REC, JSON.stringify(recs));
-  try {
-    if (window.fetch) {
-      fetch('https://ntfy.sh/' + TOPIC, { method: 'POST', body: JSON.stringify({ who: who, id: s.id, n: s.n, a: s.a, t: Date.now() }) });
-    }
-  } catch (e) {}
+  if (S && S.addListen) {
+    S.addListen({ who: who, song: s.n, artist: s.a, url: String(s.id), at: Date.now() });
+  }
 }
 
-function loadShared() {
-  if (!window.fetch) return;
-  fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all').then(function (r) { return r.text(); }).then(function (txt) {
-    var lines = txt.split('\n'), mine = records(), seenId = {}, i;
-    for (i = 0; i < mine.length; i++) seenId[mine[i].id + '@' + mine[i].t] = 1;
-    var got = [];
-    for (i = 0; i < lines.length; i++) {
-      var o;
-      try { o = JSON.parse(lines[i]); } catch (e) { continue; }
-      if (!o || !o.message) continue;
-      try { var m = JSON.parse(o.message); if (m && m.id) got.push({ who: m.who || '我', id: String(m.id), n: m.n || '一首歌', a: m.a || '', t: m.t || o.time * 1000 }); } catch (e) {}
+function pullListen() {
+  if (!S || !S.listListen) return;
+  S.listListen(60, function (ok, rows) {
+    if (!ok || !rows || !rows.length) return;
+    var mine = records(), out = [], i;
+    for (i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      out.push({ who: r.who || '我', id: String(r.url || ''), n: r.song || '一首歌', a: r.artist || '', t: r.at || 0 });
     }
-    var all = mine.slice();
-    for (i = 0; i < got.length; i++) if (!seenId[got[i].id + '@' + got[i].t]) all.push(got[i]);
-    all.sort(function (x, y) { return (y.t || 0) - (x.t || 0); });
-    if (all.length > 60) all = all.slice(0, 60);
-    lsSet(K_REC, JSON.stringify(all));
+    for (i = 0; i < mine.length; i++) if (mine[i] && mine[i].n) out.push(mine[i]);
+    out.sort(function (x, y) { return (y.t || 0) - (x.t || 0); });
+    if (out.length > 60) out = out.slice(0, 60);
+    lsSet(K_REC, JSON.stringify(out));
     renderRecs();
-  }).catch(function () {});
+  });
+}
+
+var preCounts = {}, preCus = [];
+function mergeCloud() {
+  var cur = counts(), ch = false, k;
+  for (k in preCounts) if ((preCounts[k] || 0) > (cur[k] || 0)) { cur[k] = preCounts[k]; ch = true; }
+  if (ch) countsSet(cur);
+  var cs = customs(), i, seen2 = {};
+  for (i = 0; i < cs.length; i++) seen2[cs[i].id] = 1;
+  for (i = 0; i < preCus.length; i++) if (!seen2[preCus[i].id]) { cs.push(preCus[i]); seen2[preCus[i].id] = 1; }
+  if (cs.length !== customs().length) customsSet(cs);
+}
+
+function bootCloud() {
+  if (!S || !S.sync) return;
+  preCounts = counts();
+  preCus = customs();
+  var left = 2;
+  function one() {
+    left--;
+    if (left > 0) return;
+    mergeCloud();
+    render();
+    pullListen();
+    setInterval(pullListen, 60000);
+  }
+  S.sync(K_COUNT, one);
+  S.sync(K_CUS, one);
 }
 
 function parseSongId(txt) {
@@ -297,7 +344,7 @@ function play(s) {
   document.getElementById('fw').className = 'frame-wrap on';
   var c = counts();
   c[s.id] = (c[s.id] || 0) + 1;
-  lsSet(K_COUNT, JSON.stringify(c));
+  countsSet(c);
   pushRecord(s);
   render();
 }
@@ -334,7 +381,7 @@ document.getElementById('q').addEventListener('keydown', function (e) {
   if (!s) for (i = 0; i < cus.length; i++) if (cus[i].id === id) { s = cus[i]; break; }
   if (!s) {
     s = { k: 'C', id: id, n: '你点的歌', a: '网易云 ' + id, d: '', c: '' };
-    cus.unshift(s); lsSet(K_CUS, JSON.stringify(cus.slice(0, 40)));
+    cus.unshift(s); customsSet(cus.slice(0, 40));
   }
   play(s);
   this.value = ''; Q = '';
@@ -352,7 +399,7 @@ TAB = ls(K_TAB, 'rec');
 if (!ALL.length) document.getElementById('head').textContent = '曲库没加载出来。';
 setWho(ls(K_WHO, '我'));
 render();
-loadShared();
+bootCloud();
 </script>
 </body>
 </html>
