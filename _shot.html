@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><script>
+var p = location.search;
+try {
+  localStorage.setItem('room_pass', '1');
+  sessionStorage.setItem('room_pass', '1');
+  localStorage.setItem('room_bgm', '0');
+  if (p.indexOf('dark') >= 0) localStorage.setItem('room_lamp_force', '0');
+  else if (p.indexOf('night') >= 0) localStorage.setItem('room_lamp_force', '1');
+  else localStorage.removeItem('room_lamp_force');
+} catch (e) {}
+location.replace('/index.html?shot=1');
+</script></body></html>
