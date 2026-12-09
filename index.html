@@ -269,27 +269,39 @@
 
   if (document.title !== CFG.title) document.title = CFG.title;
 
-  function unlocked() {
-    try { return localStorage.getItem('room_pass') === '1'; } catch (e) { return false; }
+  // 暗号不缓存在任何地方：每次进来都要重新对一次
+  function wipeSavedPass() {
+    try { localStorage.removeItem('room_pass'); } catch (e) {}
+    try { sessionStorage.removeItem('room_pass'); } catch (e) {}
   }
+
   function hideGate() {
     if (!gate) return;
     gate.classList.add('off');
     setTimeout(function () { gate.style.display = 'none'; }, 620);
   }
+  function showGate() {
+    if (!gate) return;
+    gate.style.display = '';
+    gate.classList.remove('off');
+    if (gateInput) gateInput.value = '';
+    if (gateMsg) gateMsg.textContent = '';
+    setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 260);
+  }
   function openGate() {
     if (!gate) return;
-    if (unlocked()) { gate.style.display = 'none'; return; }
-    if (location.search.indexOf('need=1') >= 0) gateMsg.textContent = '先进小屋，再逗别处';
-    setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 420);
+    wipeSavedPass();
+    showGate();
+    if (location.search.indexOf('need=1') >= 0 && gateMsg) gateMsg.textContent = '先进小屋，再逗别处';
   }
   if (gateForm) {
     gateForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = (gateInput.value || '').replace(/\s/g, '').toLowerCase();
       if (PASS.indexOf(v) >= 0) {
-        try { localStorage.setItem('room_pass', '1'); } catch (err) {}
+        wipeSavedPass();
         gateMsg.textContent = '';
+        gateInput.value = '';
         hideGate();
       } else {
         gateInput.value = '';
@@ -301,6 +313,12 @@
     });
   }
   openGate();
+
+  // 从子页返回（浏览器回退缓存恢复）也重新对暗号
+  window.addEventListener('pageshow', function (e) {
+    if (e && e.persisted) openGate();
+  });
+  window.addEventListener('focus', function () {});
 
   function fit() {
     var W = window.innerWidth;
