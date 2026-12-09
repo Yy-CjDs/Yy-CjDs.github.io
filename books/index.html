@@ -105,7 +105,7 @@
 
   <p class='cloud' id='cloudTip'><i></i>正在连云端…</p>
 
-  <p class='foot'>书架、读到第几页、书签都会同步给另一个人，谁翻到哪都算数。导入的 txt 正文只留在导入的那台设备上，不上传。</p>
+  <p class='foot'>书架、读到第几页、书签都会同步给另一个人，谁翻到哪都算数。自己导入的 txt 正文只留在导入的那台设备上；站内的书从云端取，第一次读过会在本机存一份。</p>
 </div>
 
 <div class='sheet' id='sheet'>
@@ -253,7 +253,7 @@
         "<span class='cv'>" + esc((b.t || '书').slice(0, 4)) + '</span>' +
         "<span class='info'><span class='tt'>" + esc(b.t) + '</span>' +
         "<span class='aa'>" + esc(b.a || '未署名') + '</span>' +
-        "<span class='pg'>" + (b.kind === 'txt' ? '站内读 · ' : '外链 · ') + '第 ' + (b.prog || 1) + (b.tot ? ' / ' + b.tot : '') + ' 页</span></span>' +
+        "<span class='pg'>" + ((b.kind === 'txt' || b.kind === 'web') ? '站内读 · ' : '外链 · ') + '第 ' + (b.prog || 1) + (b.tot ? ' / ' + b.tot : '') + ' 页</span></span>' +
         "<span class='x' data-del='" + b.id + "'>×</span></button>";
     }
     h += "<button class='add' id='btnAdd'><b>＋</b>放一本书</button>";
@@ -264,16 +264,40 @@
 
   function seed() {
     books = [
-      { id: 'seed1', t: '小王子', a: '圣埃克苏佩里', tot: 96, prog: 1, url: 'https://book.douban.com/subject/1084336/', kind: 'link', at: 0 },
+      { id: 'xwz', t: '小王子', a: '圣埃克苏佩里', tot: 30, prog: 1, ck: 'xwz_text', kind: 'web', at: 0 },
       { id: 'seed2', t: '红楼梦', a: '曹雪芹', tot: 1606, prog: 1, url: 'https://zh.wikisource.org/wiki/红楼梦', kind: 'link', at: 0 }
     ];
     save();
+  }
+
+  // 站内可读的书：正文存在云端（key 见 ck），第一次打开取一次，之后缓存在本机
+  var WEB_BOOKS = {
+    '小王子': { ck: 'xwz_text', tot: 30 }
+  };
+
+  // 早先放进书架的书只是个外链，点开读不了。这里把它们升级成站内可读。
+  function fixBooks() {
+    var changed = false;
+    for (var i = 0; i < books.length; i++) {
+      var b = books[i];
+      var w = WEB_BOOKS[b.t];
+      if (w && b.kind !== 'web') {
+        b.kind = 'web';
+        b.ck = w.ck;
+        b.tot = w.tot;
+        b.url = '';
+        if (!b.id) b.id = 'w' + i;
+        changed = true;
+      }
+    }
+    if (changed) save();
   }
 
   function boot() {
     load();
     migrateOld();
     if (!books.length) seed();
+    fixBooks();
     render();
     booted = true;
     if (!S || !S.sync) { cloudTip.textContent = '未接云端，只记在这台设备上'; return; }
@@ -285,6 +309,7 @@
       load();
       migrateOld();
       if (!books.length) seed();
+      fixBooks();
       render();
       cloudTip.className = 'cloud on';
       cloudTip.innerHTML = '<i></i>已连云端，两个人的书架是同一份';
@@ -301,6 +326,7 @@
       left--;
       if (left > 0) return;
       load();
+      fixBooks();
       render();
     }
     S.sync(K_BOOKS, one);
@@ -359,9 +385,20 @@
       txt = getTxt(b);
       if (!txt) { alert('这本书的正文没存住，重新导入一次吧'); return; }
       cur = b;
-      total = Math.max(1, Math.ceil(txt.length / PER));
-      page = Math.min(total, Math.max(1, atPage || b.prog || 1));
-      openReader();
+      startReader(atPage);
+      return;
+    }
+    if (b.kind === 'web') {
+      cur = b;
+      txt = getTxt(b);
+      if (txt) { startReader(atPage); return; }
+      reader.className = 'reader on';
+      document.getElementById('rdName').textContent = b.t + (b.a ? ' · ' + b.a : '');
+      document.getElementById('rdText').textContent = '正在把这本书从云端取下来…';
+      document.getElementById('rdNum').textContent = '…';
+      document.getElementById('rdPrev').disabled = true;
+      document.getElementById('rdNext').disabled = true;
+      loadCloudText(b, atPage);
       return;
     }
     if (b.url) window.open(b.url, '_blank');
@@ -369,6 +406,50 @@
     if (s === null) return;
     var n = parseInt(s, 10);
     if (!isNaN(n) && n > 0) { b.prog = n; b.at = Date.now(); save(); render(); }
+  }
+
+  // 站内书的正文在云端 room_kv 里，key 记在书的 ck 上
+  var CLOUD_API = 'https://dnrqfbiyjowbhladetcz.supabase.co';
+  var CLOUD_KEY = 'sb_publishable_ZJwIxVxWJ4c3YLCW4w8jEw_HZcz4YgS';
+  var CLOUD_ROOM = 'yycjds';
+
+  function loadCloudText(b, atPage) {
+    var key = b.ck || ('book_' + b.id);
+    var url = CLOUD_API + '/rest/v1/room_kv?select=v&room=eq.' + CLOUD_ROOM + '&k=eq.' + encodeURIComponent(key);
+    var rdText = document.getElementById('rdText');
+    try {
+      var x = new XMLHttpRequest();
+      x.open('GET', url, true);
+      x.setRequestHeader('apikey', CLOUD_KEY);
+      x.setRequestHeader('Authorization', 'Bearer ' + CLOUD_KEY);
+      x.timeout = 25000;
+      x.onload = function () {
+        var t = '';
+        try {
+          var rows = JSON.parse(x.responseText);
+          if (rows && rows.length) {
+            var box = JSON.parse(rows[0].v);
+            if (box && typeof box.d === 'string') t = box.d;
+          }
+        } catch (e) {}
+        if (!t) { rdText.textContent = '这本在云端没找到。关掉再点一次书试试。'; return; }
+        txt = t;
+        try { localStorage.setItem(txtKey(b.id), t); } catch (e) {}
+        startReader(atPage);
+      };
+      x.onerror = x.ontimeout = function () {
+        rdText.textContent = '网络没连上，过一会儿再点一次书。';
+      };
+      x.send();
+    } catch (e) {
+      rdText.textContent = '这个浏览器取不到云端正文，换个浏览器试试。';
+    }
+  }
+
+  function startReader(atPage) {
+    total = Math.max(1, Math.ceil(txt.length / PER));
+    page = Math.min(total, Math.max(1, atPage || cur.prog || 1));
+    openReader();
   }
 
   function openReader() {
@@ -387,7 +468,7 @@
   document.getElementById('rdPrev').onclick = function () { if (page > 1) { page--; paint(); } };
   document.getElementById('rdNext').onclick = function () { if (page < total) { page++; paint(); } };
   document.getElementById('rdClose').onclick = function () {
-    if (cur && cur.kind === 'txt') { cur.prog = page; cur.at = Date.now(); save(); }
+    if (cur && (cur.kind === 'txt' || cur.kind === 'web')) { cur.prog = page; cur.at = Date.now(); save(); }
     reader.className = 'reader';
     render();
   };
