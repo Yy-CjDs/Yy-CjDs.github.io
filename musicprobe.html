@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>t</title></head><body>
+<iframe id="f" src="/index.html?t=1" style="width:420px;height:760px;border:1px solid #ccc"></iframe>
+<div id="out">PENDING</div>
+<script>
+var f = document.getElementById('f'), out = document.getElementById('out'), log = [];
+function q() { return f.contentDocument; }
+setTimeout(function () {
+  var d = q();
+  var g = d.getElementById('gate');
+  log.push('gate=' + (g.style.display === 'none' ? 'hidden' : 'shown'));
+  log.push('btns=' + (d.getElementById('btnMusic') ? 1 : 0) + (d.getElementById('btnLight') ? 1 : 0));
+  d.getElementById('gateInput').value = 'hy';
+  var ev = d.createEvent('Event'); ev.initEvent('submit', true, true);
+  d.getElementById('gateForm').dispatchEvent(ev);
+  setTimeout(function () {
+    var d2 = q();
+    log.push('bgmFrames=' + d2.querySelectorAll('iframe[src*=outchain]').length);
+    log.push('ls=' + String(localStorage.getItem('room_pass')));
+    log.push('ss=' + String(sessionStorage.getItem('room_pass')));
+    log.push('musicTitle=' + (d2.getElementById('btnMusic') ? d2.getElementById('btnMusic').title : ''));
+    f.src = '/music/?t=1';
+    setTimeout(function () {
+      var d3 = q();
+      var rows = d3.querySelectorAll('.row').length;
+      var head = d3.getElementById('head').textContent;
+      log.push('musicRows=' + rows);
+      log.push('musicHead=' + head.replace(/\s+/g, ' ').slice(0, 24));
+      out.textContent = 'RESULT ' + log.join(' | ');
+    }, 6000);
+  }, 3000);
+}, 5000);
+</script>
+</body></html>
