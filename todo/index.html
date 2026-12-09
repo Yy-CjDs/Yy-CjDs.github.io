@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'>
+<meta name='theme-color' content='#1a1310'>
+<title>床头的柜子 · 待办</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%}
+  body{background:#1a1310;color:#f6ecdc;font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%,rgba(255,180,100,.14),rgba(20,14,11,0) 60%),radial-gradient(ellipse at 85% 100%,rgba(90,120,180,.10),rgba(20,14,11,0) 55%)}
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:18px 16px 70px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .back{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c6b193;text-decoration:none;padding:7px 12px;border-radius:999px;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
+  .stamp{font-size:11px;color:#8d7a5f;letter-spacing:.14em}
+  h1{margin-top:20px;font-family:'Songti SC','SimSun',Georgia,serif;font-size:23px;font-weight:600;letter-spacing:.14em;color:#f9e9c9}
+  .sub{margin-top:8px;font-size:11.5px;line-height:1.8;color:#9a876d;letter-spacing:.06em}
+
+  .addbar{margin-top:18px;display:flex;gap:9px}
+  .addbar input{
+    flex:1;min-width:0;padding:12px 14px;border-radius:13px;font-size:14px;color:#fdf3de;
+    background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.16);outline:none;
+    -webkit-appearance:none;appearance:none;
+  }
+  .addbar input:focus{border-color:rgba(255,196,116,.5);background:rgba(255,240,210,.09)}
+  .addbar input::placeholder{color:#7d6b53}
+  .addbar button{
+    flex:none;padding:0 18px;border-radius:13px;cursor:pointer;font-size:13px;letter-spacing:.12em;
+    background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);color:#ffe9c4;
+  }
+  .addbar button:active{background:rgba(255,196,116,.3)}
+
+  .tabs{margin-top:20px;display:flex;gap:8px}
+  .tab{padding:7px 14px;border-radius:999px;font-size:12px;letter-spacing:.1em;color:#c8b491;cursor:pointer;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
+  .tab.on{background:rgba(255,196,116,.16);border-color:rgba(255,196,116,.45);color:#ffe9c4}
+
+  .list{margin-top:14px;display:flex;flex-direction:column;gap:2px}
+  .row{display:flex;align-items:flex-start;gap:11px;padding:13px 10px;border-radius:13px}
+  .row:nth-child(odd){background:rgba(255,240,210,.035)}
+  .dot{flex:none;width:20px;height:20px;margin-top:1px;border-radius:50%;border:1.5px solid rgba(255,214,150,.5);background:rgba(255,240,210,.04);cursor:pointer;position:relative}
+  .dot:after{content:'';position:absolute;left:5px;top:5px;width:8px;height:8px;border-radius:50%;background:rgba(255,196,116,0);transition:background .2s}
+  .row.done .dot{background:rgba(255,196,116,.22);border-color:rgba(255,196,116,.7)}
+  .row.done .dot:after{background:#ffd9a0}
+  .txt{flex:1;min-width:0;font-size:14px;line-height:1.6;color:#f4e6d0;word-break:break-word}
+  .row.done .txt{color:#8d7c63;text-decoration:line-through}
+  .when{flex:none;font-size:10.5px;color:#7a6a54;letter-spacing:.06em;padding-top:3px}
+  .del{flex:none;width:24px;height:24px;border:0;background:transparent;color:#7a6a54;font-size:15px;cursor:pointer;line-height:1}
+  .del:active{color:#c2826f}
+
+  .empty{margin-top:26px;padding:28px 16px;border-radius:14px;background:rgba(255,240,210,.04);font-size:12px;line-height:2;color:#8a7861;text-align:center}
+  .stat{margin-top:22px;font-size:10.5px;color:#6f5f4b;letter-spacing:.06em;line-height:1.9}
+  .toast{position:fixed;left:50%;bottom:8%;transform:translate(-50%,10px);opacity:0;transition:opacity .3s,transform .3s;background:rgba(36,25,16,.9);border:1px solid rgba(255,240,214,.18);color:#fdf3de;padding:9px 16px;border-radius:999px;font-size:12.5px;pointer-events:none;z-index:9}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <div class='top'>
+    <a class='back' href='../'>‹ 回小屋</a>
+    <span class='stamp'>床头的柜子</span>
+  </div>
+
+  <h1>待办小纸条</h1>
+  <p class='sub'>想到什么就写下来，两个人都能看到。<br>买的东西、要办的事，勾掉一件是一件。</p>
+
+  <div class='addbar'>
+    <input id='tIn' type='text' maxlength='60' placeholder='要做什么…' autocomplete='off'>
+    <button id='addBtn'>记下</button>
+  </div>
+
+  <div class='tabs'>
+    <span class='tab on' data-v='0' id='tabTodo'>还没做</span>
+    <span class='tab' data-v='1' id='tabDone'>已经做完</span>
+  </div>
+
+  <div class='list' id='list'></div>
+  <div id='emptyBox'></div>
+
+  <p class='stat' id='stat'>正在对一下云端…</p>
+</div>
+
+<div class='toast' id='toast'></div>
+
+<script src='../store.js'></script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'todo';
+  var listEl = document.getElementById('list');
+  var emptyEl = document.getElementById('emptyBox');
+  var statEl = document.getElementById('stat');
+  var inputEl = document.getElementById('tIn');
+  var addBtn = document.getElementById('addBtn');
+  var tabTodo = document.getElementById('tabTodo');
+  var tabDone = document.getElementById('tabDone');
+  var toastEl = document.getElementById('toast');
+
+  var items = [];
+  var view = '0';
+  var readyFlag = false;
+  var S = window.RoomStore;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function toast(m) {
+    toastEl.textContent = m;
+    toastEl.className = 'toast on';
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { toastEl.className = 'toast'; }, 2200);
+  }
+  function dayText(at) {
+    if (!at) return '';
+    var d = new Date(at);
+    var n = new Date();
+    var same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
+    if (same) return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
+
+  function save() {
+    S.set(KEY, items);
+    paintStat();
+  }
+
+  function paintStat() {
+    var left = 0;
+    for (var i = 0; i < items.length; i++) if (!items[i].d) left++;
+    statEl.textContent = '共 ' + items.length + ' 件 · 还剩 ' + left + ' 件' +
+      (S.hasCloud() ? ' · 同步到云端，换设备也看得见' : ' · 只存在这台设备');
+  }
+
+  function render() {
+    var want = view === '1';
+    var rows = [];
+    for (var i = 0; i < items.length; i++) {
+      if ((!!items[i].d) === want) rows.push(items[i]);
+    }
+    rows.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+    if (!rows.length) {
+      listEl.innerHTML = '';
+      emptyEl.innerHTML = "<div class='empty'>" +
+        (want ? '还没有勾掉的事。<br>做完一件，点一下左边的圈。' : '小纸条是空的。<br>在上面写一件要做的事，两个人都能看到。') +
+        '</div>';
+    } else {
+      emptyEl.innerHTML = '';
+      var h = '';
+      for (var k = 0; k < rows.length; k++) {
+        var it = rows[k];
+        h += "<div class='row" + (it.d ? ' done' : '') + "' data-id='" + esc(it.id) + "'>" +
+          "<span class='dot' data-act='toggle'></span>" +
+          "<span class='txt'>" + esc(it.t) + '</span>' +
+          "<span class='when'>" + esc(dayText(it.at)) + '</span>' +
+          "<button class='del' data-act='del' title='删掉'>✕</button>" +
+          '</div>';
+      }
+      listEl.innerHTML = h;
+    }
+    tabTodo.textContent = '还没做';
+    tabDone.textContent = '已经做完';
+    paintStat();
+  }
+
+  function add() {
+    if (!readyFlag) { toast('还在同步，稍等一下'); return; }
+    var t = (inputEl.value || '').replace(/^\s+|\s+$/g, '');
+    if (!t) { try { inputEl.focus(); } catch (e) {} return; }
+    items.push({ id: 't' + Date.now() + Math.floor(Math.random() * 900 + 100), t: t.slice(0, 60), d: 0, at: Date.now() });
+    inputEl.value = '';
+    save();
+    if (view !== '0') { view = '0'; paintTabs(); }
+    render();
+    toast('记下了');
+  }
+
+  function paintTabs() {
+    tabTodo.className = 'tab' + (view === '0' ? ' on' : '');
+    tabDone.className = 'tab' + (view === '1' ? ' on' : '');
+  }
+
+  function toggle(id) {
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].id === id) { items[i].d = items[i].d ? 0 : 1; items[i].at = Date.now(); break; }
+    }
+    save();
+    render();
+  }
+  function del(id) {
+    var out = [];
+    for (var i = 0; i < items.length; i++) if (items[i].id !== id) out.push(items[i]);
+    items = out;
+    save();
+    render();
+    toast('删掉了');
+  }
+
+  listEl.addEventListener('click', function (e) {
+    var el = e.target;
+    var act = el && el.getAttribute ? el.getAttribute('data-act') : null;
+    var row = el;
+    while (row && row !== listEl && !row.getAttribute('data-id')) row = row.parentNode;
+    if (!row || row === listEl) return;
+    var id = row.getAttribute('data-id');
+    if (act === 'toggle') toggle(id);
+    else if (act === 'del') del(id);
+  });
+
+  addBtn.addEventListener('click', add);
+  inputEl.addEventListener('keydown', function (e) {
+    if (e.keyCode === 13) { e.preventDefault(); add(); }
+  });
+  tabTodo.addEventListener('click', function () { view = '0'; paintTabs(); render(); });
+  tabDone.addEventListener('click', function () { view = '1'; paintTabs(); render(); });
+
+  function normalize(arr) {
+    var out = [];
+    if (Object.prototype.toString.call(arr) !== '[object Array]') return out;
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i];
+      if (!it || !it.id || !it.t) continue;
+      out.push({ id: String(it.id), t: String(it.t).slice(0, 60), d: it.d ? 1 : 0, at: Number(it.at) || 0 });
+    }
+    return out;
+  }
+
+  items = normalize(S.get(KEY, []));
+  render();
+  statEl.textContent = '正在对一下云端…';
+
+  S.sync(KEY, function () {
+    var cloud = normalize(S.get(KEY, []));
+    // 云端和本机各有新东西时并起来，两边都有的以新时间为准
+    var map = {};
+    var i, it;
+    for (i = 0; i < items.length; i++) { it = items[i]; map[it.id] = it; }
+    for (i = 0; i < cloud.length; i++) {
+      it = cloud[i];
+      if (!map[it.id] || (map[it.id].at || 0) < it.at) map[it.id] = it;
+    }
+    var merged = [];
+    for (var k in map) if (map.hasOwnProperty(k)) merged.push(map[k]);
+    var changed = merged.length !== cloud.length;
+    items = merged;
+    readyFlag = true;
+    render();
+    if (changed) save();
+  });
+})();
+</script>
+</body>
+</html>
