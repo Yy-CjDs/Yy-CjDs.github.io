@@ -69,8 +69,8 @@
   .rd-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font-size:11.5px;color:#8d7d66;letter-spacing:.06em}
   .rd-top .nm{color:#cbb693;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rd-top button{background:none;border:0;color:#c6b193;font-size:12.5px;padding:4px 6px;cursor:pointer}
-  .rd-body{flex:1;overflow:hidden;padding:6px 22px 0;display:flex;align-items:flex-start}
-  .rd-body p{font-family:'Songti SC','SimSun',Georgia,serif;font-size:17px;line-height:2.05;color:#e8dcc7;white-space:pre-wrap;width:100%;max-height:100%;overflow:hidden}
+  .rd-body{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:6px 22px 12px;display:flex;align-items:flex-start}
+  .rd-body p{font-family:'Songti SC','SimSun',Georgia,serif;font-size:17px;line-height:2.05;color:#e8dcc7;white-space:pre-wrap;width:100%;overflow:visible}
   .rd-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,240,210,.08)}
   .rd-foot button{flex:1;padding:11px;border-radius:11px;font-size:12.5px;cursor:pointer;background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.13);color:#e0cfb2}
   .rd-foot .num{flex:none;font-size:11.5px;color:#9c8b71;font-variant-numeric:tabular-nums}
@@ -125,7 +125,7 @@
       <button id='btnCancel' type='button'>算了</button>
       <button id='btnOk' class='ok' type='button'>放上去</button>
     </div>
-    <p class='tip'>有 txt 就按字数自动分页（约 1000 字一页），翻到哪页都会记住；只有链接的书，读完了回来点一下书，手动填读到第几页。</p>
+    <p class='tip'>有 txt 就按字数自动分页（一页约 400 字），翻到哪页都会记住；只有链接的书，读完了回来点一下书，手动填读到第几页。</p>
   </div>
 </div>
 
@@ -150,7 +150,7 @@
   var S = (typeof RoomStore !== 'undefined' && RoomStore) ? RoomStore : null;
   var K_BOOKS = 'books_shelf';
   var K_MARKS = 'book_marks';
-  var PER = 1000;
+  var PER = 420;
   var books = [], cur = null, page = 1, total = 1, txt = '';
   var marks = [], booted = false;
 
@@ -264,7 +264,7 @@
 
   function seed() {
     books = [
-      { id: 'xwz', t: '小王子', a: '圣埃克苏佩里', tot: 30, prog: 1, ck: 'xwz_text', kind: 'web', at: 0 },
+      { id: 'xwz', t: '小王子', a: '圣埃克苏佩里', tot: 72, prog: 1, ck: 'xwz_text', kind: 'web', at: 0 },
       { id: 'seed2', t: '红楼梦', a: '曹雪芹', tot: 1606, prog: 1, url: 'https://zh.wikisource.org/wiki/红楼梦', kind: 'link', at: 0 }
     ];
     save();
@@ -272,7 +272,7 @@
 
   // 站内可读的书：正文存在云端（key 见 ck），第一次打开取一次，之后缓存在本机
   var WEB_BOOKS = {
-    '小王子': { ck: 'xwz_text', tot: 30 }
+    '小王子': { ck: 'xwz_text', tot: 72 }
   };
 
   // 早先放进书架的书只是个外链，点开读不了。这里把它们升级成站内可读。
