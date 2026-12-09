@@ -16,8 +16,13 @@
   .stamp{font-size:11px;color:#8d7a5f;letter-spacing:.14em}
   h1{margin-top:20px;font-family:'Songti SC','SimSun',Georgia,serif;font-size:23px;font-weight:600;letter-spacing:.14em;color:#f9e9c9}
   .sub{margin-top:8px;font-size:11.5px;line-height:1.8;color:#9a876d;letter-spacing:.06em}
+  .tabs{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+  .tab{padding:7px 15px;border-radius:999px;font-size:12px;letter-spacing:.1em;color:#c8b491;cursor:pointer;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
+  .tab.on{background:rgba(255,196,116,.16);border-color:rgba(255,196,116,.45);color:#ffe9c4}
   .meta{margin-top:16px;display:flex;align-items:baseline;justify-content:space-between;font-size:11px;color:#8a7861;letter-spacing:.08em}
   .meta b{font-family:'Songti SC','SimSun',serif;font-size:15px;color:#e9d6b4;font-weight:600;letter-spacing:.1em}
+  .chip{padding:6px 12px;border-radius:999px;font-size:11.5px;color:#c8b491;cursor:pointer;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
+  .chip:active{background:rgba(255,196,116,.16)}
   .list{margin-top:10px;display:flex;flex-direction:column;gap:2px}
   .it{display:block;text-decoration:none;color:inherit;padding:13px 12px;border-radius:13px;transition:background .18s}
   .it:nth-child(odd){background:rgba(255,240,210,.035)}
@@ -25,11 +30,9 @@
   .it .t{font-size:14px;line-height:1.55;color:#f6e8d2}
   .it .d{margin-top:6px;font-size:10.5px;color:#8a7861;letter-spacing:.08em;display:flex;gap:10px}
   .it .d em{font-style:normal;color:#b99a6c}
-  .arch{margin-top:26px}
-  .arch h2{font-family:'Songti SC','SimSun',serif;font-size:14px;font-weight:600;letter-spacing:.12em;color:#e9d6b4}
-  .chips{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px}
-  .chip{padding:7px 13px;border-radius:999px;font-size:11.5px;color:#c8b491;cursor:pointer;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
-  .chip.on{background:rgba(255,196,116,.16);border-color:rgba(255,196,116,.45);color:#ffe9c4}
+  .quote{padding:15px 14px;border-radius:13px;margin-top:10px;background:rgba(255,240,210,.04);border-left:2px solid rgba(255,196,116,.4)}
+  .quote .q{font-family:'Songti SC','SimSun',Georgia,serif;font-size:15px;line-height:1.9;color:#f4e3c6;letter-spacing:.04em}
+  .quote .f{margin-top:9px;font-size:10.5px;color:#9a876d;letter-spacing:.08em;text-align:right}
   .empty{margin-top:24px;padding:26px 16px;border-radius:14px;background:rgba(255,240,210,.04);font-size:12px;line-height:2;color:#8a7861;text-align:center}
   .foot{margin-top:30px;font-size:10.5px;color:#6f5f4b;letter-spacing:.06em;line-height:1.9}
 </style>
@@ -42,46 +45,196 @@
   </div>
 
   <h1>今日新闻</h1>
-  <p class='sub'>每天一份，送过来就摆在桌上。<br>只留标题和出处，想看全文点进去。</p>
+  <p class='sub'>摆在桌上的电脑，打开就是当天的消息。<br>要闻、娱乐、情感，想看哪个点哪个。</p>
+
+  <div class='tabs' id='tabs'></div>
 
   <div class='meta'>
-    <b id='dateText'>正在取报</b>
-    <span id='updText'></span>
+    <b id='dateText'>正在取</b>
+    <span class='chip' id='fresh'>刷新</span>
   </div>
 
   <div class='list' id='list'></div>
   <div id='emptyBox'></div>
 
-  <div class='arch'>
-    <h2>前几天</h2>
-    <div class='chips' id='chips'></div>
-  </div>
-
-  <p class='foot'>这份报纸由小屋的定时任务每天早上去取，取到的会存在这里，过期也能回看。</p>
+  <p class='foot'>要闻、娱乐取自新浪滚动新闻，情感是每天换一批的话（一言）。点标题会跳到原网站。</p>
 </div>
 
 <script>
 (function () {
   'use strict';
+  var TABS = [
+    { k: 'top',  n: '要闻' },
+    { k: 'ent',  n: '娱乐' },
+    { k: 'feel', n: '情感' }
+  ];
+  var CKEY = 'room_news_cache';
+  var view = 'top';
+  var tabsEl = document.getElementById('tabs');
   var listEl = document.getElementById('list');
   var emptyEl = document.getElementById('emptyBox');
   var dateEl = document.getElementById('dateText');
-  var updEl = document.getElementById('updText');
-  var chipsEl = document.getElementById('chips');
+  var freshEl = document.getElementById('fresh');
+  var cache = {};
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
+  function pad(n) { return ('0' + n).slice(-2); }
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function hhmm(sec) {
+    var n = Number(sec);
+    if (!n) return '';
+    var d = new Date(n * 1000);
+    if (isNaN(d.getTime())) return '';
+    return pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
 
-  function render(d) {
-    dateEl.textContent = d.date || '今日';
-    updEl.textContent = d.updated ? ('取自 ' + d.updated) : '';
-    var items = d.items || [];
-    if (!items.length) {
+  /* ---------- 缓存（同一天半小时内不重复拉） ---------- */
+  function cacheRead() {
+    try {
+      var o = JSON.parse(localStorage.getItem(CKEY) || 'null');
+      if (!o || o.d !== todayKey()) return {};
+      return o;
+    } catch (e) { return {}; }
+  }
+  function cacheWrite() {
+    try {
+      var o = cacheRead();
+      o.d = todayKey();
+      for (var k in cache) if (cache.hasOwnProperty(k)) o[k] = cache[k];
+      localStorage.setItem(CKEY, JSON.stringify(o));
+    } catch (e) {}
+  }
+
+  /* ---------- 新浪滚动新闻（JSONP，避开跨域） ---------- */
+  var seq = 0;
+  function jsonpGet(url, cb, fail) {
+    var name = '__sinaCb' + (++seq);
+    var done = false;
+    var s = document.createElement('script');
+    function clean() {
+      try { delete window[name]; } catch (e) { window[name] = null; }
+      s.onerror = null;
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[name] = function (j) {
+      if (done) return;
+      done = true;
+      var arr = [];
+      try { arr = (j && j.result && j.result.data) || []; } catch (e) {}
+      cb(arr);
+      clean();
+    };
+    s.src = url + '&callback=' + name;
+    s.onerror = function () {
+      if (done) return;
+      done = true;
+      if (fail) fail();
+      clean();
+    };
+    document.body.appendChild(s);
+    setTimeout(function () {
+      if (done) return;
+      done = true;
+      if (fail) fail();
+      clean();
+    }, 12000);
+  }
+
+  function mapSina(arr) {
+    var out = [];
+    for (var i = 0; i < arr.length; i++) {
+      var it = arr[i] || {};
+      var t = String(it.title || '').replace(/<[^>]+>/g, '');
+      var u = it.url || it.wapurl || '';
+      if (!t || !u) continue;
+      out.push({ t: t, u: u, s: it.media_name || '新浪新闻', tm: hhmm(it.ctime), c: Number(it.ctime) || 0 });
+    }
+    return out;
+  }
+
+  function sinaMulti(lids, num, cb) {
+    var left = lids.length, got = [], bad = 0;
+    for (var i = 0; i < lids.length; i++) {
+      (function (lid) {
+        var url = 'https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=' + lid +
+          '&num=' + num + '&page=1&k=&r=' + Math.random();
+        jsonpGet(url, function (arr) {
+          got = got.concat(mapSina(arr));
+          if (--left === 0) finish();
+        }, function () {
+          bad++;
+          if (--left === 0) finish();
+        });
+      })(lids[i]);
+    }
+    function finish() {
+      var seen = {}, out = [];
+      got.sort(function (a, b) { return b.c - a.c; });
+      for (var i = 0; i < got.length; i++) {
+        if (seen[got[i].u]) continue;
+        seen[got[i].u] = 1;
+        out.push(got[i]);
+      }
+      cb(out, bad);
+    }
+  }
+
+  /* ---------- 情感：每天换一批话 ---------- */
+  function oneQuote(cb) {
+    var done = false;
+    var x = new XMLHttpRequest();
+    x.open('GET', 'https://v1.hitokoto.cn/?c=d&c=k&c=e&encode=json&charset=utf-8&r=' + Math.random(), true);
+    x.timeout = 9000;
+    x.onload = function () {
+      if (done) return;
+      done = true;
+      var o = null;
+      try { o = JSON.parse(x.responseText); } catch (e) {}
+      cb(o && o.hitokoto ? { q: o.hitokoto, f: (o.from_who || o.from || '') } : null);
+    };
+    x.onerror = x.ontimeout = function () { if (done) return; done = true; cb(null); };
+    x.send();
+  }
+  function loadFeel(cb) {
+    var need = 6, got = [], seen = {};
+    function tick() {
+      if (got.length >= need || (--need === 0 && got.length)) return done();
+    }
+    var left = 0;
+    function done() {
+      if (left) return;
+      cb(got);
+    }
+    for (var i = 0; i < 10; i++) {
+      left++;
+      oneQuote(function (q) {
+        left--;
+        if (q && q.q && !seen[q.q] && got.length < 6) { seen[q.q] = 1; got.push(q); }
+        if (left === 0) cb(got);
+      });
+    }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function renderTabs() {
+    var h = '';
+    for (var i = 0; i < TABS.length; i++) {
+      h += "<span class='tab" + (TABS[i].k === view ? ' on' : '') + "' data-k='" + TABS[i].k + "'>" + TABS[i].n + '</span>';
+    }
+    tabsEl.innerHTML = h;
+  }
+
+  function renderNews(items) {
+    if (!items || !items.length) {
       listEl.innerHTML = '';
-      emptyEl.innerHTML = "<div class='empty'>今天的报纸还没送到。<br>定时任务每天取一次，晚点再来看看。</div>";
+      emptyEl.innerHTML = "<div class='empty'>这次没取到新闻。<br>网络或接口在忙，点上面的「刷新」再试一次。</div>";
       return;
     }
     emptyEl.innerHTML = '';
@@ -95,52 +248,74 @@
     listEl.innerHTML = h;
   }
 
-  function load(url, isToday) {
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', url, true);
-    xhr.timeout = 12000;
-    xhr.onload = function () {
-      if (xhr.status !== 200) { if (isToday) render({}); return; }
-      try { render(JSON.parse(xhr.responseText)); } catch (e) { if (isToday) render({}); }
-    };
-    xhr.onerror = xhr.ontimeout = function () { if (isToday) render({}); };
-    xhr.send();
-  }
-
-  function chips(dates) {
-    if (!dates || !dates.length) { chipsEl.innerHTML = "<span class='chip'>还没有存档</span>"; return; }
-    var h = "<span class='chip on' data-d=''>今天</span>";
-    for (var i = 0; i < dates.length && i < 14; i++) {
-      var d = dates[i];
-      h += "<span class='chip' data-d='" + esc(d) + "'>" + esc(String(d).slice(5)) + '</span>';
+  function renderFeel(qs) {
+    if (!qs || !qs.length) {
+      listEl.innerHTML = '';
+      emptyEl.innerHTML = "<div class='empty'>今天的话没取到。<br>点上面的「刷新」再试一次。</div>";
+      return;
     }
-    chipsEl.innerHTML = h;
+    emptyEl.innerHTML = '';
+    var h = '';
+    for (var i = 0; i < qs.length; i++) {
+      h += "<div class='quote'><div class='q'>" + esc(qs[i].q) + '</div>' +
+        (qs[i].f ? "<div class='f'>—— " + esc(qs[i].f) + '</div>' : '') + '</div>';
+    }
+    listEl.innerHTML = h;
   }
 
-  chipsEl.addEventListener('click', function (e) {
+  function showLoading(msg) {
+    emptyEl.innerHTML = "<div class='empty'>" + (msg || '正在取…') + '</div>';
+    listEl.innerHTML = '';
+  }
+
+  function load(force) {
+    var now = Date.now();
+    var hit = cache[view];
+    if (!force && hit && hit.at && now - hit.at < 30 * 60 * 1000) {
+      if (view === 'feel') renderFeel(hit.items); else renderNews(hit.items);
+      return;
+    }
+    showLoading('正在取' + (view === 'feel' ? '几句好话…' : '今天的消息…'));
+    if (view === 'top') {
+      sinaMulti([2509, 2510], 8, function (items) {
+        cache.top = { at: Date.now(), items: items };
+        cacheWrite();
+        renderNews(items);
+      });
+    } else if (view === 'ent') {
+      sinaMulti([2513], 14, function (items) {
+        cache.ent = { at: Date.now(), items: items };
+        cacheWrite();
+        renderNews(items);
+      });
+    } else {
+      loadFeel(function (qs) {
+        cache.feel = { at: Date.now(), items: qs };
+        cacheWrite();
+        renderFeel(qs);
+      });
+    }
+  }
+
+  tabsEl.addEventListener('click', function (e) {
     var el = e.target;
-    if (!el || String(el.className).indexOf('chip') < 0) return;
-    var all = chipsEl.querySelectorAll('.chip');
-    for (var i = 0; i < all.length; i++) all[i].className = 'chip';
-    el.className = 'chip on';
-    var d = el.getAttribute('data-d');
-    if (!d) { load('../data/news.json?v=' + Date.now(), true); return; }
-    dateEl.textContent = d;
-    load('../data/news/' + d + '.json?v=' + Date.now(), false);
+    var k = el && el.getAttribute ? el.getAttribute('data-k') : null;
+    if (!k || k === view) return;
+    view = k;
+    renderTabs();
+    load(false);
+  });
+  freshEl.addEventListener('click', function () {
+    freshEl.textContent = '取…';
+    setTimeout(function () { freshEl.textContent = '刷新'; }, 1200);
+    load(true);
   });
 
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', '../data/news.json?v=' + Date.now(), true);
-  xhr.timeout = 12000;
-  xhr.onload = function () {
-    if (xhr.status !== 200) { render({}); chips([]); return; }
-    var d;
-    try { d = JSON.parse(xhr.responseText); } catch (e) { d = {}; }
-    render(d);
-    chips(d.archive || []);
-  };
-  xhr.onerror = xhr.ontimeout = function () { render({}); chips([]); };
-  xhr.send();
+  var d = new Date();
+  dateEl.textContent = (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日';
+  cache = cacheRead();
+  renderTabs();
+  load(false);
 })();
 </script>
 </body>
