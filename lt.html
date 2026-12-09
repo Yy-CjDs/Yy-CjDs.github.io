@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<iframe id="f" src="about:blank" style="width:420px;height:700px"></iframe>
+<div id="out">PENDING</div>
+<script>
+var f = document.getElementById('f'), out = document.getElementById('out'), log = [];
+try { localStorage.setItem('room_pass','1'); sessionStorage.setItem('room_pass','1'); localStorage.setItem('room_bgm','0'); } catch(e){}
+function snap(tag) {
+  var d = f.contentDocument;
+  log.push(tag + ':cls=[' + d.body.className + '] btn=[' + d.getElementById('btnLight').className + '|' + d.getElementById('btnLight').textContent + '] title=' + d.getElementById('btnLight').title);
+}
+try { localStorage.setItem('room_lamp_force','1'); } catch(e){}
+f.src = '/index.html?c=1';
+setTimeout(function () {
+  snap('forceOn');
+  try { localStorage.setItem('room_lamp_force','0'); } catch(e){}
+  f.src = '/index.html?c=2';
+  setTimeout(function () {
+    snap('forceOff');
+    out.textContent = 'RESULT ' + log.join(' || ');
+  }, 5000);
+}, 5500);
+</script>
+</body></html>
