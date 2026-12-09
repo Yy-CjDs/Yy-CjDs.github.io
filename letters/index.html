@@ -81,6 +81,8 @@
   }
   .status .saved{color:#8fbf94;opacity:0;transition:opacity .4s}
   .status .saved.on{opacity:1}
+  .status .cloud{color:rgba(201,182,164,.42);transition:color .4s}
+  .status .cloud.on{color:#8fbf94}
 
   .histTitle{
     margin-top:34px;font-size:12px;letter-spacing:.3em;color:rgba(201,182,164,.6);
@@ -151,6 +153,7 @@
 
   <div class="status">
     <span id="count">0 字</span>
+    <span class="cloud" id="cloudTip">未连云端</span>
     <span class="saved" id="saved">已保存</span>
   </div>
 
@@ -166,17 +169,20 @@
     <button id="exportBtn">导出为文件</button>
   </div>
 
-  <div class="note2">
-    文字存在你这台设备的浏览器里，不上传、别人看不到。也正因为这样：换手机、换浏览器、清理缓存都会看不到以前的内容，重要的日子建议定期点“导出为文件”存一份。
+  <div class="note2" id="note2">
+    文字先存在这台设备上，同时会传到云端；两个人用各自的手机打开，看到的是同一份。重要的日子还是建议点“导出为文件”留一份。
   </div>
 </div>
 
+<script src="../store.js"></script>
 <script>
 (function () {
   'use strict';
 
-  var PREFIX = 'cottage-letter-';
-  var INDEX_KEY = 'cottage-letter-index';
+  var S = (typeof RoomStore !== 'undefined' && RoomStore) ? RoomStore : null;
+  var PREFIX = 'letter_';
+  var OLD_PREFIX = 'cottage-letter-';
+  var OLD_INDEX = 'cottage-letter-index';
 
   var noteEl = document.getElementById('note');
   var dateText = document.getElementById('dateText');
@@ -187,6 +193,8 @@
   var histCount = document.getElementById('histCount');
   var prevBtn = document.getElementById('prev');
   var nextBtn = document.getElementById('next');
+  var cloudEl = document.getElementById('cloudTip');
+  var note2El = document.getElementById('note2');
 
   var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 
@@ -198,35 +206,59 @@
   var today = sod(new Date());
   var cur = new Date(today);
 
+  function kvGet(k, def) {
+    if (S) { try { return S.get(k, def); } catch (e) {} }
+    try {
+      var s = localStorage.getItem('room_' + k);
+      if (!s) return def;
+      var o = JSON.parse(s);
+      return (o && o.d !== undefined) ? o.d : def;
+    } catch (e) { return def; }
+  }
+  function kvSet(k, v) {
+    if (S) { try { S.set(k, v); return true; } catch (e) {} }
+    try { localStorage.setItem('room_' + k, JSON.stringify({ at: Date.now(), d: v })); return true; } catch (e) { return false; }
+  }
+
   function getRaw(k) {
-    try { return localStorage.getItem(PREFIX + k) || ''; } catch (e) { return ''; }
+    var v = kvGet(PREFIX + k, '');
+    return typeof v === 'string' ? v : '';
   }
-  function setRaw(k, v) {
+  function setRaw(k, v) { return kvSet(PREFIX + k, String(v)); }
+
+  function cloudMap() {
+    if (S) { try { return S.all(PREFIX) || {}; } catch (e) { return {}; } }
+    var out = {};
     try {
-      if (v === '') localStorage.removeItem(PREFIX + k);
-      else localStorage.setItem(PREFIX + k, v);
-      return true;
-    } catch (e) { return false; }
+      for (var i = 0; i < localStorage.length; i++) {
+        var kk = localStorage.key(i);
+        if (!kk || kk.indexOf('room_' + PREFIX) !== 0) continue;
+        var box = JSON.parse(localStorage.getItem(kk) || 'null');
+        if (box && box.d !== undefined) out[kk.slice(5)] = box.d;
+      }
+    } catch (e) {}
+    return out;
   }
+
   function getIndex() {
+    var map = cloudMap(), out = [], k;
+    for (k in map) {
+      if (String(map[k] == null ? '' : map[k]).replace(/\s/g, '') !== '') out.push(k.slice(PREFIX.length));
+    }
+    out.sort();
+    out.reverse();
+    return out;
+  }
+
+  function migrateLegacy() {
     try {
-      var s = localStorage.getItem(INDEX_KEY);
-      if (!s) return [];
-      var arr = JSON.parse(s);
-      return arr && arr.length ? arr : [];
-    } catch (e) { return []; }
-  }
-  function setIndex(arr) {
-    try { localStorage.setItem(INDEX_KEY, JSON.stringify(arr)); } catch (e) {}
-  }
-  function touchIndex(k, on) {
-    var arr = getIndex();
-    var i = arr.indexOf(k);
-    if (on && i < 0) arr.unshift(k);
-    if (!on && i >= 0) arr.splice(i, 1);
-    arr.sort(function (a, b) { return a < b ? 1 : (a > b ? -1 : 0); });
-    setIndex(arr);
-    return arr;
+      var arr = JSON.parse(localStorage.getItem(OLD_INDEX) || '[]') || [];
+      for (var i = 0; i < arr.length; i++) {
+        var k = arr[i];
+        var v = localStorage.getItem(OLD_PREFIX + k);
+        if (v && String(v).trim() !== '' && !getRaw(k)) kvSet(PREFIX + k, String(v));
+      }
+    } catch (e) {}
   }
 
   var saveTimer = null;
@@ -238,9 +270,7 @@
   }
   function flush() {
     var k = key(cur);
-    var v = noteEl.value;
-    var ok = setRaw(k, v);
-    if (ok) touchIndex(k, v.trim() !== '');
+    setRaw(k, noteEl.value);
     updateCount();
     flashSaved();
     renderHist();
@@ -269,18 +299,14 @@
 
   function renderHist() {
     var arr = getIndex();
-    var real = [];
-    for (var i = 0; i < arr.length; i++) {
-      if (getRaw(arr[i]).trim() !== '') real.push(arr[i]);
-    }
-    histCount.textContent = '共 ' + real.length + ' 天';
-    if (!real.length) {
+    histCount.textContent = '共 ' + arr.length + ' 天';
+    if (!arr.length) {
       histEl.innerHTML = '<div class="empty">还没有写过。随便写一句，明天再来就有了。</div>';
       return;
     }
     var html = '';
-    for (var j = 0; j < real.length && j < 60; j++) {
-      var k = real[j];
+    for (var j = 0; j < arr.length && j < 60; j++) {
+      var k = arr[j];
       var parts = k.split('-');
       var show = Number(parts[1]) + '.' + parts[2];
       var txt = getRaw(k).replace(/\s+/g, ' ').replace(/[<>&]/g, ' ');
@@ -327,14 +353,13 @@
       e.stopPropagation();
       if (!window.confirm('删掉 ' + del + ' 这一天？')) return;
       setRaw(del, '');
-      touchIndex(del, false);
       if (key(cur) === del) { noteEl.value = ''; updateCount(); }
       renderHist();
       return;
     }
     var row = e.target;
-    while (row && row !== histEl && !(row.getAttribute && row.getAttribute('data-k'))) row = row.parentNode;
-    if (!row || row === histEl || !row.getAttribute) return;
+    while (row && row !== histEl && !row.getAttribute('data-k')) row = row.parentNode;
+    if (!row || row === histEl) return;
     var k = row.getAttribute('data-k').split('-');
     flush();
     cur = new Date(Number(k[0]), Number(k[1]) - 1, Number(k[2]));
@@ -387,7 +412,29 @@
 
   window.addEventListener('beforeunload', function () { flush(); });
 
+  function bootCloud() {
+    if (!S || !S.sync) {
+      cloudEl.textContent = '只存在本机';
+      return;
+    }
+    cloudEl.textContent = '正在连云端…';
+    S.sync(PREFIX, function (ok) {
+      if (ok) {
+        cloudEl.className = 'cloud on';
+        cloudEl.textContent = '已同步云端';
+        note2El.textContent = '文字会存到云端，两个人用各自的手机打开都能看到同一天写的内容，换设备也不会丢。重要的日子还是建议点“导出为文件”留一份。';
+        if (!noteEl.value) load();
+        else renderHist();
+      } else {
+        cloudEl.textContent = '云端没连上，先存本机';
+        note2El.textContent = '现在没连上云端，文字先存在这台设备上，网络回来后会自动补传。';
+      }
+    });
+  }
+
+  migrateLegacy();
   load();
+  bootCloud();
 })();
 </script>
 </body>
