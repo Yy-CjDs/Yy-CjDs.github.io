@@ -56,21 +56,65 @@
     font-style:normal;font-family:Georgia,serif;font-size:10.5px;
     color:rgba(246,233,212,.55);letter-spacing:.1em;
   }
+  .ph .cn{
+    position:absolute;top:8px;right:8px;min-width:18px;height:18px;padding:0 5px;
+    border-radius:999px;background:rgba(255,206,140,.9);color:#2b1d10;
+    font-size:10px;line-height:18px;text-align:center;letter-spacing:0;
+    font-style:normal;box-shadow:0 2px 8px rgba(0,0,0,.4);display:none;
+  }
+  .ph .cn.on{display:block}
 
   .viewer{
     position:fixed;inset:0;z-index:30;display:none;
-    background:rgba(10,7,5,.94);
-    align-items:center;justify-content:center;
-    padding:24px;
+    background:rgba(10,7,5,.96);
+    flex-direction:column;align-items:center;justify-content:center;
+    padding:18px 16px calc(14px + env(safe-area-inset-bottom,0px));
   }
   .viewer.on{display:flex}
-  .viewer img{
-    max-width:100%;max-height:100%;border-radius:6px;
+  .viewer .pic{
+    max-width:100%;max-height:56vh;border-radius:6px;display:block;
     box-shadow:0 30px 80px rgba(0,0,0,.7);
   }
-  .viewer .tip{
-    position:absolute;bottom:26px;left:0;right:0;text-align:center;
-    font-size:11.5px;letter-spacing:.24em;color:rgba(230,214,192,.5);
+  .vpanel{
+    width:100%;max-width:520px;margin-top:14px;
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .vhead{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-size:13px;letter-spacing:.12em;color:#f3e5cd;
+  }
+  .vhead .who{
+    flex:none;padding:5px 12px;border-radius:999px;cursor:pointer;
+    font-size:11.5px;letter-spacing:.1em;color:#ffe4b0;
+    background:rgba(255,206,140,.12);border:1px solid rgba(255,206,140,.4);
+  }
+  .vlist{
+    margin-top:10px;max-height:26vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    display:flex;flex-direction:column;gap:7px;
+  }
+  .vitem{
+    font-size:12.5px;line-height:1.75;color:#d9cbb8;letter-spacing:.03em;
+    padding:8px 11px;border-radius:10px;background:rgba(255,222,170,.055);
+    border-left:2px solid rgba(255,206,140,.45);
+  }
+  .vitem b{font-weight:600;color:#ffd99b;margin-right:6px;letter-spacing:.08em}
+  .vitem span{display:block;margin-top:3px;font-size:10px;color:#7e6f5e;letter-spacing:.06em}
+  .vempty{font-size:11.5px;color:#6f6252;letter-spacing:.1em;padding:6px 2px}
+  .vform{display:flex;gap:8px;margin-top:11px}
+  .vform input{
+    flex:1;min-width:0;padding:10px 13px;border-radius:11px;font-size:13px;
+    color:#f6ecdc;background:rgba(255,240,210,.06);
+    border:1px solid rgba(255,240,210,.14);outline:none;-webkit-appearance:none;
+  }
+  .vform input:focus{border-color:rgba(255,196,116,.5)}
+  .vform button{
+    flex:none;padding:0 16px;border-radius:11px;cursor:pointer;font-size:12.5px;letter-spacing:.1em;
+    color:#ffe9c4;background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);
+  }
+  .vclose{
+    position:absolute;top:14px;right:16px;width:32px;height:32px;border-radius:50%;
+    background:rgba(255,240,210,.08);border:1px solid rgba(255,240,210,.16);
+    color:#e6d6bd;font-size:16px;line-height:30px;text-align:center;cursor:pointer;
   }
 
   .note{
@@ -82,6 +126,8 @@
     .wall{grid-template-columns:repeat(2,1fr);gap:12px}
     h1{font-size:24px}
     .ph figcaption{font-size:11px;padding:20px 10px 8px}
+    .viewer .pic{max-height:46vh}
+    .vlist{max-height:22vh}
   }
 </style>
 </head>
@@ -89,46 +135,143 @@
 <div class="wrap">
   <a class="back" href="../">← 回到房间</a>
   <h1>照片墙</h1>
-  <p class="lead">六张画，六件我们常做的事。等有了真的照片，再一张一张换下来。</p>
+  <p class="lead">六张画，六件我们常做的事。点开一张，可以在下面写两句话。</p>
 
-  <div class="wall">
-    <button class="ph" data-src="https://aka.doubaocdn.com/s/zzYXlFFS2a"><img src="https://aka.doubaocdn.com/s/zzYXlFFS2a" onerror="this.onerror=null;this.src='p1.jpg'" alt="一起吃火锅"><figcaption>一起吃火锅<em>01</em></figcaption></button>
-    <button class="ph" data-src="https://aka.doubaocdn.com/s/rf6nk3Mauh"><img src="https://aka.doubaocdn.com/s/rf6nk3Mauh" onerror="this.onerror=null;this.src='p2.jpg'" alt="一起看电影"><figcaption>一起看电影<em>02</em></figcaption></button>
-    <button class="ph" data-src="https://aka.doubaocdn.com/s/5pKkLxzyID"><img src="https://aka.doubaocdn.com/s/5pKkLxzyID" onerror="this.onerror=null;this.src='p3.jpg'" alt="一起做饭"><figcaption>一起做饭<em>03</em></figcaption></button>
-    <button class="ph" data-src="https://aka.doubaocdn.com/s/xwQEhoD4hH"><img src="https://aka.doubaocdn.com/s/xwQEhoD4hH" onerror="this.onerror=null;this.src='p4.jpg'" alt="一起逛超市"><figcaption>一起逛超市<em>04</em></figcaption></button>
-    <button class="ph" data-src="https://aka.doubaocdn.com/s/ciBXTYQQMq"><img src="https://aka.doubaocdn.com/s/ciBXTYQQMq" onerror="this.onerror=null;this.src='p5.jpg'" alt="窝在沙发"><figcaption>窝在沙发<em>05</em></figcaption></button>
-    <button class="ph" data-src="https://aka.doubaocdn.com/s/pQr52T7VVH"><img src="https://aka.doubaocdn.com/s/pQr52T7VVH" onerror="this.onerror=null;this.src='p6.jpg'" alt="一起散步"><figcaption>一起散步<em>06</em></figcaption></button>
+  <div class="wall" id="wall">
+    <button class="ph" data-id="p1" data-name="一起吃火锅" data-src="https://aka.doubaocdn.com/s/zzYXlFFS2a"><img src="https://aka.doubaocdn.com/s/zzYXlFFS2a" onerror="this.onerror=null;this.src='p1.jpg'" alt="一起吃火锅"><figcaption>一起吃火锅<em>01</em></figcaption><i class="cn" data-cn="p1"></i></button>
+    <button class="ph" data-id="p2" data-name="一起看电影" data-src="https://aka.doubaocdn.com/s/rf6nk3Mauh"><img src="https://aka.doubaocdn.com/s/rf6nk3Mauh" onerror="this.onerror=null;this.src='p2.jpg'" alt="一起看电影"><figcaption>一起看电影<em>02</em></figcaption><i class="cn" data-cn="p2"></i></button>
+    <button class="ph" data-id="p3" data-name="一起做饭" data-src="https://aka.doubaocdn.com/s/5pKkLxzyID"><img src="https://aka.doubaocdn.com/s/5pKkLxzyID" onerror="this.onerror=null;this.src='p3.jpg'" alt="一起做饭"><figcaption>一起做饭<em>03</em></figcaption><i class="cn" data-cn="p3"></i></button>
+    <button class="ph" data-id="p4" data-name="一起逛超市" data-src="https://aka.doubaocdn.com/s/xwQEhoD4hH"><img src="https://aka.doubaocdn.com/s/xwQEhoD4hH" onerror="this.onerror=null;this.src='p4.jpg'" alt="一起逛超市"><figcaption>一起逛超市<em>04</em></figcaption><i class="cn" data-cn="p4"></i></button>
+    <button class="ph" data-id="p5" data-name="窝在沙发" data-src="https://aka.doubaocdn.com/s/ciBXTYQQMq"><img src="https://aka.doubaocdn.com/s/ciBXTYQQMq" onerror="this.onerror=null;this.src='p5.jpg'" alt="窝在沙发"><figcaption>窝在沙发<em>05</em></figcaption><i class="cn" data-cn="p5"></i></button>
+    <button class="ph" data-id="p6" data-name="一起散步" data-src="https://aka.doubaocdn.com/s/pQr52T7VVH"><img src="https://aka.doubaocdn.com/s/pQr52T7VVH" onerror="this.onerror=null;this.src='p6.jpg'" alt="一起散步"><figcaption>一起散步<em>06</em></figcaption><i class="cn" data-cn="p6"></i></button>
   </div>
 
   <div class="note">
-    这些是照着“我们的日常”画的：火锅、电影、做饭、超市、沙发、散步。点开可以看大图；想再加一件事——比如一起旅行、一起养猫——跟我说，我照同一套画风再画一张挂上去。
+    点开任一张，下面能写留言，两个人写在同一张图上。换一台手机也能看到——正在接云端。
   </div>
 </div>
 
 <div class="viewer" id="viewer">
-  <img id="viewerImg" src="" alt="">
-  <div class="tip">轻触任意处关闭</div>
+  <div class="vclose" id="vClose">×</div>
+  <img class="pic" id="viewerImg" src="" alt="">
+  <div class="vpanel">
+    <div class="vhead">
+      <span id="vTitle">照片</span>
+      <button class="who" id="vWho" type="button">我</button>
+    </div>
+    <div class="vlist" id="vList"></div>
+    <form class="vform" id="vForm" autocomplete="off">
+      <input id="vInput" type="text" maxlength="80" placeholder="写一句关于这张的话">
+      <button type="submit">写下</button>
+    </form>
+  </div>
 </div>
 
+<script src="../store.js"></script>
 <script>
 (function () {
   'use strict';
+  var S = window.RoomStore;
   var viewer = document.getElementById('viewer');
   var viewerImg = document.getElementById('viewerImg');
+  var vTitle = document.getElementById('vTitle');
+  var vList = document.getElementById('vList');
+  var vForm = document.getElementById('vForm');
+  var vInput = document.getElementById('vInput');
+  var vWho = document.getElementById('vWho');
+  var cur = null;
+  var who = S.get('photo_who', '我');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function keyOf(id) { return 'phc_' + id; }
+  function getList(id) {
+    var a = S.get(keyOf(id), []);
+    return Object.prototype.toString.call(a) === '[object Array]' ? a : [];
+  }
+  function when(ts) {
+    var d = new Date(ts);
+    var p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function paintBadges() {
+    var tags = document.querySelectorAll('.cn');
+    for (var i = 0; i < tags.length; i++) {
+      var id = tags[i].getAttribute('data-cn');
+      var n = getList(id).length;
+      if (n) { tags[i].textContent = n; tags[i].classList.add('on'); }
+      else { tags[i].textContent = ''; tags[i].classList.remove('on'); }
+    }
+  }
+
+  function paintList() {
+    if (!cur) return;
+    var arr = getList(cur.id);
+    if (!arr.length) {
+      vList.innerHTML = '<div class="vempty">还没有留言，第一句留给你</div>';
+      return;
+    }
+    var h = '';
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var c = arr[i];
+      h += '<div class="vitem"><b>' + esc(c.who || '我') + '</b>' + esc(c.text) +
+        '<span>' + when(c.at || Date.now()) + '</span></div>';
+    }
+    vList.innerHTML = h;
+  }
+
+  function open(btn) {
+    cur = { id: btn.getAttribute('data-id'), name: btn.getAttribute('data-name') };
+    viewerImg.src = btn.getAttribute('data-src');
+    vTitle.textContent = cur.name;
+    vWho.textContent = who;
+    vInput.value = '';
+    paintList();
+    viewer.classList.add('on');
+    vList.scrollTop = vList.scrollHeight;
+  }
+
   var phs = document.querySelectorAll('.ph');
   for (var i = 0; i < phs.length; i++) {
     (function (el) {
-      el.addEventListener('click', function (e) {
-        e.preventDefault();
-        viewerImg.src = el.getAttribute('data-src');
-        viewer.classList.add('on');
-      });
+      el.addEventListener('click', function (e) { e.preventDefault(); open(el); });
     })(phs[i]);
   }
-  viewer.addEventListener('click', function () {
+
+  function close() {
     viewer.classList.remove('on');
     viewerImg.src = '';
+    cur = null;
+    paintBadges();
+  }
+  document.getElementById('vClose').addEventListener('click', close);
+  viewer.addEventListener('click', function (e) { if (e.target === viewer) close(); });
+  document.querySelector('.vpanel').addEventListener('click', function (e) { e.stopPropagation(); });
+
+  vWho.addEventListener('click', function () {
+    who = who === '我' ? '你' : '我';
+    S.set('photo_who', who);
+    vWho.textContent = who;
   });
+
+  vForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!cur) return;
+    var t = vInput.value.replace(/^\s+|\s+$/g, '');
+    if (!t) { vInput.focus(); return; }
+    S.push(keyOf(cur.id), { who: who, text: t.slice(0, 80), at: Date.now() }, 200);
+    vInput.value = '';
+    paintList();
+    paintBadges();
+    vList.scrollTop = vList.scrollHeight;
+  });
+
+  paintBadges();
+  S.sync('phc_', paintBadges);
 })();
 </script>
 </body>
