@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>t</title></head><body>
+<div id="out">PENDING</div>
+<script src="/store.js"></script>
+<script>
+setTimeout(function () {
+  RoomStore.sync('letter_', function (ok) {
+    var map = RoomStore.all('letter_');
+    var keys = [];
+    for (var k in map) keys.push(k + ':' + String(map[k]).length);
+    keys.sort();
+    document.getElementById('out').textContent = 'RESULT ok=' + ok + ' today=[' +
+      RoomStore.get('letter_2026-12-09', '') + '] keys=' + keys.join(',');
+  });
+}, 800);
+</script>
+</body></html>
