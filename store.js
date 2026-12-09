@@ -1,18 +1,12 @@
-/* 小屋共用存储：本机优先，云端尽力同步
-   用法：
-     RoomStore.get('k', 默认值)          取值
-     RoomStore.set('k', 值)              存值（先写本机，再推云）
-     RoomStore.all('前缀')               取一组
-     RoomStore.push(k, item, 上限)       往数组里追加一条
-     RoomStore.sync(前缀, cb)            启动时从云上拉一次并合并
-   配置：把 API / KEY 填上就自动上云，全站只改这一处 */
+/* 小屋存储：本机优先，Supabase 云端同步 */
 (function (w) {
   'use strict';
-  var API = '';
-  var KEY = '';
+  var API = 'https://dnrqfbiyjowbhladetcz.supabase.co';
+  var KEY = 'sb_publishable_ZJwIxVxWJ4c3YLCW4w8jEw_HZcz4YgS';
   var ROOM = 'yycjds';
   var P = 'room_';
   var QK = 'room__q';
+  var busy = false;
 
   function ls(k, v) {
     try {
@@ -27,31 +21,57 @@
     try { return JSON.parse(s); } catch (e) { return null; }
   }
   function writeRaw(k, box) { ls(P + k, JSON.stringify(box)); }
+  function readQ() {
+    try { return JSON.parse(ls(QK) || '[]') || []; } catch (e) { return []; }
+  }
+
+  function xhrSend(method, url, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method, url, true);
+    x.setRequestHeader('apikey', KEY);
+    x.setRequestHeader('Authorization', 'Bearer ' + KEY);
+    if (body) {
+      x.setRequestHeader('Content-Type', 'application/json');
+      x.setRequestHeader('Prefer', 'resolution=merge-duplicates');
+    }
+    x.timeout = 15000;
+    x.onload = function () {
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      cb(x.status >= 200 && x.status < 300, j, x.status);
+    };
+    x.onerror = x.ontimeout = function () { cb(false, null, 0); };
+    x.send(body || null);
+  }
 
   function queue(k, v) {
-    var q = [];
-    try { q = JSON.parse(ls(QK) || '[]') || []; } catch (e) { q = []; }
-    q = q.filter(function (x) { return x.k !== k; });
+    var q = readQ().filter(function (x) { return x.k !== k; });
     q.push({ k: k, v: v });
     if (q.length > 60) q = q.slice(q.length - 60);
     ls(QK, JSON.stringify(q));
   }
+
   function flush(cb) {
-    if (!API) { if (cb) cb(false); return; }
-    var q = [];
-    try { q = JSON.parse(ls(QK) || '[]') || []; } catch (e) { q = []; }
+    if (busy) { if (cb) cb(false); return; }
+    var q = readQ();
     if (!q.length) { if (cb) cb(true); return; }
-    var xhr = new XMLHttpRequest();
-    xhr.open('POST', API + '/api/kv', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    if (KEY) xhr.setRequestHeader('x-room-key', KEY);
-    xhr.timeout = 12000;
-    xhr.onload = function () {
-      if (xhr.status >= 200 && xhr.status < 300) { ls(QK, '[]'); if (cb) cb(true); }
-      else if (cb) cb(false);
-    };
-    xhr.onerror = xhr.ontimeout = function () { if (cb) cb(false); };
-    xhr.send(JSON.stringify({ room: ROOM, items: q }));
+    var rows = [];
+    for (var i = 0; i < q.length; i++) {
+      var at = 0;
+      try { at = (JSON.parse(q[i].v) || {}).at || 0; } catch (e) {}
+      rows.push({ room: ROOM, k: q[i].k, v: q[i].v, at: at });
+    }
+    busy = true;
+    xhrSend('POST', API + '/rest/v1/room_kv?on_conflict=room,k', JSON.stringify(rows), function (ok) {
+      busy = false;
+      if (ok) {
+        var sent = {};
+        for (var i2 = 0; i2 < q.length; i2++) sent[q[i2].k] = q[i2].v;
+        var left = readQ().filter(function (x) { return sent[x.k] !== x.v; });
+        ls(QK, JSON.stringify(left));
+      }
+      if (cb) cb(ok);
+    });
   }
 
   function get(k, def) {
@@ -92,36 +112,51 @@
     try { localStorage.removeItem(P + k); } catch (e) {}
   }
 
-  /* 拉云端一次，按 at 新者胜，合并进本机 */
   function sync(prefix, cb) {
-    if (!API) { if (cb) cb(false); return; }
-    var url = API + '/api/kv?room=' + ROOM + '&prefix=' + encodeURIComponent(prefix || '');
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', url, true);
-    if (KEY) xhr.setRequestHeader('x-room-key', KEY);
-    xhr.timeout = 12000;
-    xhr.onload = function () {
-      if (xhr.status !== 200) { flush(); if (cb) cb(false); return; }
-      var items = [];
-      try { items = (JSON.parse(xhr.responseText) || {}).items || []; } catch (e) {}
-      for (var i = 0; i < items.length; i++) {
-        var it = items[i];
-        var cloud = null;
-        try { cloud = JSON.parse(it.v); } catch (e) { continue; }
-        if (!cloud || cloud.at === undefined) continue;
-        var local = readRaw(it.k);
-        if (!local || (local.at || 0) < cloud.at) writeRaw(it.k, cloud);
+    var url = API + '/rest/v1/room_kv?select=k,v,at&room=eq.' + ROOM +
+      '&k=like.' + encodeURIComponent((prefix || '') + '*');
+    xhrSend('GET', url, null, function (ok, rows) {
+      if (ok && rows && rows.length) {
+        for (var i = 0; i < rows.length; i++) {
+          var cloud = null;
+          try { cloud = JSON.parse(rows[i].v); } catch (e) { continue; }
+          if (!cloud || cloud.at === undefined) continue;
+          var local = readRaw(rows[i].k);
+          if (!local || (local.at || 0) < cloud.at) writeRaw(rows[i].k, cloud);
+        }
       }
       flush();
-      if (cb) cb(true);
-    };
-    xhr.onerror = xhr.ontimeout = function () { flush(); if (cb) cb(false); };
-    xhr.send();
+      if (cb) cb(ok);
+    });
   }
 
+  function addListen(item, cb) {
+    var row = {
+      room: ROOM,
+      who: String(item.who || '').slice(0, 20),
+      song: String(item.song || '').slice(0, 120),
+      artist: String(item.artist || '').slice(0, 80),
+      url: String(item.url || '').slice(0, 300),
+      at: item.at || Date.now()
+    };
+    if (!row.song) { if (cb) cb(false); return; }
+    xhrSend('POST', API + '/rest/v1/room_listen', JSON.stringify([row]), function (ok) {
+      if (cb) cb(ok);
+    });
+  }
+  function listListen(limit, cb) {
+    var n = Math.max(1, Math.min(200, limit || 50));
+    var url = API + '/rest/v1/room_listen?select=id,who,song,artist,url,at&room=eq.' + ROOM +
+      '&order=at.desc&limit=' + n;
+    xhrSend('GET', url, null, function (ok, rows) { cb(ok, rows || []); });
+  }
+
+  setInterval(function () { if (readQ().length) flush(); }, 30000);
+
   w.RoomStore = {
-    get: get, set: set, all: all, push: push, sync: sync, clear: clear, flush: flush,
-    config: function (api, key) { if (api !== undefined) API = api; if (key !== undefined) KEY = key; },
-    hasCloud: function () { return !!API; }
+    get: get, set: set, all: all, push: push, sync: sync, clear: clear,
+    flush: flush, addListen: addListen, listListen: listListen,
+    config: function (api, key) { if (api) API = api; if (key) KEY = key; },
+    hasCloud: function () { return !!API && !!KEY; }
   };
 })(window);
