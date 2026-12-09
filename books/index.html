@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'>
+<meta name='theme-color' content='#14110d'>
+<title>床边的书架 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%}
+  body{background:#14110d;color:#f2e7d5;font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 20% 0%,rgba(255,180,100,.12),rgba(18,14,10,0) 55%),radial-gradient(ellipse at 85% 90%,rgba(120,90,60,.14),rgba(18,14,10,0) 60%)}
+  .wrap{position:relative;z-index:1;max-width:560px;margin:0 auto;padding:18px 16px 70px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .back{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c6b193;text-decoration:none;padding:7px 12px;border-radius:999px;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
+  .stamp{font-size:11px;color:#8d7a5f;letter-spacing:.14em}
+  h1{margin-top:20px;font-family:'Songti SC','SimSun',Georgia,serif;font-size:23px;font-weight:600;letter-spacing:.14em;color:#f7e6c4}
+  .sub{margin-top:8px;font-size:11.5px;line-height:1.8;color:#96866e;letter-spacing:.06em}
+  .cont{margin-top:20px;display:flex;align-items:center;gap:13px;padding:14px;border-radius:16px;background:linear-gradient(120deg,rgba(255,190,110,.14),rgba(255,240,210,.04));border:1px solid rgba(255,200,130,.26)}
+  .cont .cv{width:52px;height:70px;border-radius:6px;flex:none;background:#3a2c20;display:flex;align-items:center;justify-content:center;font-family:'Songti SC',serif;font-size:13px;color:#d9c39a;overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .cont .info{flex:1;min-width:0}
+  .cont .info .bt{font-size:14.5px;color:#fbeed6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cont .info .ba{margin-top:4px;font-size:11px;color:#a08d70}
+  .cont .info .bar{margin-top:9px;height:3px;border-radius:3px;background:rgba(255,240,210,.12);overflow:hidden}
+  .cont .info .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffca84,#ffb057)}
+  .cont .go{flex:none;font-size:11.5px;color:#ffe0ac;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,196,116,.4);background:rgba(255,196,116,.12);cursor:pointer;white-space:nowrap}
+  .shelf{margin-top:26px}
+  .shelf h2{font-family:'Songti SC','SimSun',serif;font-size:14px;font-weight:600;letter-spacing:.12em;color:#e7d3b0;display:flex;justify-content:space-between;align-items:baseline}
+  .shelf h2 span{font-family:inherit;font-size:10.5px;color:#7f6f58;letter-spacing:.06em}
+  .grid{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .bk{position:relative;text-align:left;padding:12px;border-radius:14px;background:rgba(255,240,210,.045);border:1px solid rgba(255,240,210,.09);cursor:pointer;color:inherit;font:inherit;display:flex;gap:11px;align-items:flex-start}
+  .bk:active{background:rgba(255,240,210,.09)}
+  .bk .cv{width:40px;height:56px;border-radius:5px;flex:none;background:#332619;display:flex;align-items:center;justify-content:center;font-family:'Songti SC',serif;font-size:11px;color:#cbb28a;text-align:center;line-height:1.25;padding:3px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  .bk .info{flex:1;min-width:0}
+  .bk .tt{font-size:13px;line-height:1.4;color:#f4e7d1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .bk .aa{margin-top:4px;font-size:10.5px;color:#8d7d66;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+  .bk .pg{margin-top:7px;font-size:10.5px;color:#c9a76f;letter-spacing:.04em;display:block}
+  .bk .x{position:absolute;top:6px;right:8px;font-size:13px;color:#6f6049;padding:2px 4px}
+  .add{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;min-height:104px;border-radius:14px;border:1px dashed rgba(255,240,210,.18);background:transparent;color:#8a7861;font-size:12px;cursor:pointer}
+  .add b{font-size:19px;font-weight:400;color:#a08d6f}
+  .foot{margin-top:26px;font-size:10.5px;line-height:1.9;color:#6f5f4b;letter-spacing:.05em}
+  .sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:rgba(8,6,4,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+  .sheet.on{display:flex}
+  .card{width:100%;max-width:560px;background:#1e1710;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,214,150,.2)}
+  .card h3{font-family:'Songti SC','SimSun',serif;font-size:15px;letter-spacing:.12em;color:#f0dcba;font-weight:600}
+  .card label{display:block;margin-top:12px;font-size:11px;color:#8d7d66;letter-spacing:.08em}
+  .card input{width:100%;margin-top:6px;padding:11px 13px;border-radius:11px;font-size:13.5px;color:#f6ecdc;background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.14);outline:none}
+  .card input:focus{border-color:rgba(255,196,116,.5)}
+  .row2{display:flex;gap:10px}
+  .row2>div{flex:1;min-width:0}
+  .card .acts{margin-top:18px;display:flex;gap:10px}
+  .card .acts button{flex:1;padding:12px;border-radius:12px;font-size:13px;letter-spacing:.1em;cursor:pointer;border:1px solid rgba(255,240,210,.16);background:rgba(255,240,210,.05);color:#d9c7a8}
+  .card .acts .ok{background:rgba(255,196,116,.18);border-color:rgba(255,196,116,.45);color:#ffe9c4}
+  .card .tip{margin-top:10px;font-size:10.5px;line-height:1.8;color:#7f6f58}
+  .reader{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#191410}
+  .reader.on{display:flex}
+  .rd-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;font-size:11.5px;color:#8d7d66;letter-spacing:.06em}
+  .rd-top .nm{color:#cbb693;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rd-top button{background:none;border:0;color:#c6b193;font-size:12.5px;padding:4px 6px;cursor:pointer}
+  .rd-body{flex:1;overflow:hidden;padding:6px 22px 0;display:flex;align-items:flex-start}
+  .rd-body p{font-family:'Songti SC','SimSun',Georgia,serif;font-size:17px;line-height:2.05;color:#e8dcc7;white-space:pre-wrap;width:100%;max-height:100%;overflow:hidden}
+  .rd-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,240,210,.08)}
+  .rd-foot button{flex:1;padding:11px;border-radius:11px;font-size:12.5px;cursor:pointer;background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.13);color:#e0cfb2}
+  .rd-foot .num{flex:none;font-size:11.5px;color:#9c8b71;font-variant-numeric:tabular-nums}
+  .rd-foot button:disabled{opacity:.35}
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <div class='top'>
+    <a class='back' href='../'>‹ 回小屋</a>
+    <span class='stamp'>床边的书架</span>
+  </div>
+
+  <h1>书架上有什么</h1>
+  <p class='sub'>读到哪儿都记着，下次接着翻。<br>自己导入 txt 的话，就在这儿直接看。</p>
+
+  <div id='contBox'></div>
+
+  <div class='shelf'>
+    <h2>我的书架 <span id='cntText'></span></h2>
+    <div class='grid' id='grid'></div>
+  </div>
+
+  <p class='foot'>进度只记在这台设备上。导入的 txt 也只放在本机，不上传。想两个人同步，等小屋接上后端就能一起看。</p>
+</div>
+
+<div class='sheet' id='sheet'>
+  <div class='card'>
+    <h3>往书架上放一本</h3>
+    <label>书名</label>
+    <input id='fTitle' type='text' placeholder='比如 红楼梦'>
+    <div class='row2'>
+      <div><label>作者</label><input id='fAuthor' type='text' placeholder='可选'></div>
+      <div><label>总页数</label><input id='fPages' type='number' inputmode='numeric' placeholder='如 320'></div>
+    </div>
+    <label>在线链接（可选）</label>
+    <input id='fUrl' type='url' placeholder='粘一个能在线阅读的地址'>
+    <label>或者选一个本地 txt</label>
+    <input id='fFile' type='file' accept='.txt,text/plain'>
+    <div class='acts'>
+      <button id='btnCancel' type='button'>算了</button>
+      <button id='btnOk' class='ok' type='button'>放上去</button>
+    </div>
+    <p class='tip'>有 txt 就按字数自动分页（约 1000 字一页），翻到哪页都会记住；只有链接的书，读完了回来点一下书，手动填读到第几页。</p>
+  </div>
+</div>
+
+<div class='reader' id='reader'>
+  <div class='rd-top'>
+    <span class='nm' id='rdName'>读</span>
+    <button id='rdClose' type='button'>关闭</button>
+  </div>
+  <div class='rd-body'><p id='rdText'></p></div>
+  <div class='rd-foot'>
+    <button id='rdPrev' type='button'>上一页</button>
+    <span class='num' id='rdNum'>1 / 1</span>
+    <button id='rdNext' type='button'>下一页</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'room_books_v1';
+  var PER = 1000;
+  var books = [], cur = null, page = 1, total = 1, txt = '';
+
+  var gridEl = document.getElementById('grid');
+  var contEl = document.getElementById('contBox');
+  var cntEl = document.getElementById('cntText');
+  var sheet = document.getElementById('sheet');
+  var reader = document.getElementById('reader');
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function load() {
+    try { books = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { books = []; }
+    if (Object.prototype.toString.call(books) !== '[object Array]') books = [];
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(books)); } catch (e) { alert('存不下了，删几本旧书再试'); }
+  }
+  function txtKey(id) { return 'room_book_txt_' + id; }
+  function getTxt(b) {
+    try { return localStorage.getItem(txtKey(b.id)) || ''; } catch (e) { return ''; }
+  }
+  function pct(b) {
+    if (!b.tot) return 0;
+    return Math.max(0, Math.min(100, Math.round((b.prog || 1) / b.tot * 100)));
+  }
+
+  function renderCont() {
+    var last = null;
+    for (var i = 0; i < books.length; i++) {
+      if (!last || (books[i].at || 0) > (last.at || 0)) last = books[i];
+    }
+    if (!last) { contEl.innerHTML = ''; return; }
+    var who = last.a ? esc(last.a) : '没写作者';
+    var pg = '读到第 ' + (last.prog || 1) + (last.tot ? ' / ' + last.tot : '') + ' 页';
+    contEl.innerHTML = "<div class='cont'><div class='cv'>" + esc(String(last.t).slice(0, 4)) + '</div>' +
+      "<div class='info'><div class='bt'>" + esc(last.t) + '</div>' +
+      "<div class='ba'>" + who + ' · ' + pg + '</div>' +
+      "<div class='bar'><i style='width:" + pct(last) + "%'></i></div></div>" +
+      "<div class='go' data-id='" + last.id + "'>接着读</div></div>";
+  }
+
+  function render() {
+    cntEl.textContent = books.length ? (books.length + ' 本') : '';
+    var h = '';
+    for (var i = 0; i < books.length; i++) {
+      var b = books[i];
+      h += "<button class='bk' data-id='" + b.id + "'>" +
+        "<span class='cv'>" + esc((b.t || '书').slice(0, 4)) + '</span>' +
+        "<span class='info'><span class='tt'>" + esc(b.t) + '</span>' +
+        "<span class='aa'>" + esc(b.a || '未署名') + '</span>' +
+        "<span class='pg'>" + (b.kind === 'txt' ? '站内读 · ' : '外链 · ') + '第 ' + (b.prog || 1) + (b.tot ? ' / ' + b.tot : '') + ' 页</span></span>' +
+        "<span class='x' data-del='" + b.id + "'>×</span></button>";
+    }
+    h += "<button class='add' id='btnAdd'><b>＋</b>放一本书</button>";
+    gridEl.innerHTML = h;
+    renderCont();
+  }
+
+  gridEl.addEventListener('click', function (e) {
+    var del = e.target.getAttribute && e.target.getAttribute('data-del');
+    if (del) {
+      e.stopPropagation();
+      if (!confirm('把这本从书架上拿下来？')) return;
+      try { localStorage.removeItem(txtKey(del)); } catch (err) {}
+      books = books.filter(function (x) { return x.id !== del; });
+      save(); render();
+      return;
+    }
+    if (e.target.id === 'btnAdd' || (e.target.parentNode && e.target.parentNode.id === 'btnAdd')) {
+      openSheet(); return;
+    }
+    var btn = e.target;
+    while (btn && btn !== gridEl && !btn.getAttribute('data-id')) btn = btn.parentNode;
+    if (btn && btn !== gridEl) openBook(btn.getAttribute('data-id'));
+  });
+
+  contEl.addEventListener('click', function (e) {
+    var g = e.target.closest ? e.target.closest('.go') : null;
+    if (g) openBook(g.getAttribute('data-id'));
+  });
+
+  function findBook(id) {
+    for (var i = 0; i < books.length; i++) if (books[i].id === id) return books[i];
+    return null;
+  }
+
+  function openBook(id) {
+    var b = findBook(id);
+    if (!b) return;
+    if (b.kind === 'txt') {
+      txt = getTxt(b);
+      if (!txt) { alert('这本书的正文没存住，重新导入一次吧'); return; }
+      cur = b;
+      total = Math.max(1, Math.ceil(txt.length / PER));
+      page = Math.min(total, Math.max(1, b.prog || 1));
+      openReader();
+      return;
+    }
+    if (b.url) window.open(b.url, '_blank');
+    var s = prompt('读到第几页了？（总共 ' + (b.tot || '?') + ' 页）', String(b.prog || 1));
+    if (s === null) return;
+    var n = parseInt(s, 10);
+    if (!isNaN(n) && n > 0) { b.prog = n; b.at = Date.now(); save(); render(); }
+  }
+
+  function openReader() {
+    reader.className = 'reader on';
+    document.getElementById('rdName').textContent = cur.t + (cur.a ? ' · ' + cur.a : '');
+    paint();
+  }
+  function paint() {
+    var s = (page - 1) * PER;
+    document.getElementById('rdText').textContent = txt.slice(s, s + PER);
+    document.getElementById('rdNum').textContent = page + ' / ' + total;
+    document.getElementById('rdPrev').disabled = page <= 1;
+    document.getElementById('rdNext').disabled = page >= total;
+    if (cur) { cur.prog = page; cur.tot = total; cur.at = Date.now(); save(); }
+  }
+  document.getElementById('rdPrev').onclick = function () { if (page > 1) { page--; paint(); } };
+  document.getElementById('rdNext').onclick = function () { if (page < total) { page++; paint(); } };
+  document.getElementById('rdClose').onclick = function () { reader.className = 'reader'; render(); };
+
+  function openSheet() {
+    document.getElementById('fTitle').value = '';
+    document.getElementById('fAuthor').value = '';
+    document.getElementById('fPages').value = '';
+    document.getElementById('fUrl').value = '';
+    document.getElementById('fFile').value = '';
+    sheet.className = 'sheet on';
+  }
+  document.getElementById('btnCancel').onclick = function () { sheet.className = 'sheet'; };
+  sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.className = 'sheet'; });
+
+  document.getElementById('btnOk').onclick = function () {
+    var t = document.getElementById('fTitle').value.trim();
+    if (!t) { alert('先写个书名'); return; }
+    var a = document.getElementById('fAuthor').value.trim();
+    var tot = parseInt(document.getElementById('fPages').value, 10);
+    var url = document.getElementById('fUrl').value.trim();
+    var file = document.getElementById('fFile').files[0];
+    var id = 'b' + Date.now();
+
+    function putBook(kind, text) {
+      var totalPages = tot;
+      if (isNaN(tot)) totalPages = (kind === 'txt') ? Math.ceil(text.length / PER) : 0;
+      var b = { id: id, t: t, a: a, tot: totalPages, prog: 1, url: url, kind: kind, at: Date.now() };
+      if (kind === 'txt') {
+        try { localStorage.setItem(txtKey(id), text); } catch (e) { alert('这本太大了，本机存不下'); return; }
+      }
+      books.unshift(b);
+      save(); render();
+      sheet.className = 'sheet';
+    }
+
+    if (file) {
+      var fr = new FileReader();
+      fr.onload = function () { putBook('txt', String(fr.result || '')); };
+      fr.onerror = function () { alert('这个文件读不出来'); };
+      fr.readAsText(file, 'utf-8');
+      return;
+    }
+    if (!url) { alert('给个链接，或者选个 txt 文件'); return; }
+    putBook('link', '');
+  };
+
+  load();
+  if (!books.length) {
+    books = [
+      { id: 'seed1', t: '小王子', a: '圣埃克苏佩里', tot: 96, prog: 1, url: 'https://book.douban.com/subject/1084336/', kind: 'link', at: 0 },
+      { id: 'seed2', t: '红楼梦', a: '曹雪芹', tot: 1606, prog: 1, url: 'https://zh.wikisource.org/wiki/红楼梦', kind: 'link', at: 0 }
+    ];
+    save();
+  }
+  render();
+})();
+</script>
+</body>
+</html>
