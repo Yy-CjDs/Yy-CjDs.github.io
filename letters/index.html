@@ -14,122 +14,43 @@
     -webkit-font-smoothing:antialiased;
     padding:0 22px 80px;
   }
-  .back{
-    display:inline-block;margin:26px 0 0;color:#c9b6a4;text-decoration:none;
-    font-size:13px;letter-spacing:.1em;opacity:.72;transition:.3s;
-  }
+  .back{display:inline-block;margin:26px 0 0;color:#c9b6a4;text-decoration:none;font-size:13px;letter-spacing:.1em;opacity:.72;transition:.3s}
   .back:hover{opacity:1;color:#ffd88a}
   .wrap{max-width:640px;margin:0 auto}
-
-  h1{
-    margin-top:34px;font-size:28px;letter-spacing:.18em;font-weight:600;
-    font-family:"Songti SC","SimSun",Georgia,serif;
-    background:linear-gradient(96deg,#fff8e6,#ffd580 55%,#eda244);
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
+  h1{margin-top:34px;font-size:28px;letter-spacing:.18em;font-weight:600;font-family:"Songti SC","SimSun",Georgia,serif;background:linear-gradient(96deg,#fff8e6,#ffd580 55%,#eda244);-webkit-background-clip:text;background-clip:text;color:transparent}
   .lead{margin-top:12px;font-size:12.5px;line-height:1.9;color:#b8a596;letter-spacing:.06em}
-
-  .bar{
-    display:flex;align-items:center;justify-content:space-between;
-    margin-top:26px;padding:10px 6px;
-    border-top:1px solid rgba(255,206,140,.12);
-    border-bottom:1px solid rgba(255,206,140,.12);
-  }
-  .bar .nav{
-    width:34px;height:34px;border:0;border-radius:50%;
-    background:rgba(255,214,150,.08);color:#e9d6b8;font-size:15px;line-height:1;
-    cursor:pointer;transition:.25s;
-  }
+  .bar{display:flex;align-items:center;justify-content:space-between;margin-top:26px;padding:10px 6px;border-top:1px solid rgba(255,206,140,.12);border-bottom:1px solid rgba(255,206,140,.12)}
+  .bar .nav{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,214,150,.08);color:#e9d6b8;font-size:15px;line-height:1;cursor:pointer;transition:.25s}
   .bar .nav:hover{background:rgba(255,214,150,.18);color:#ffe0a8}
   .bar .nav:disabled{opacity:.25;cursor:default}
   .date{text-align:center;flex:1}
-  .date b{
-    display:block;font-family:Georgia,"Songti SC",serif;
-    font-size:17px;letter-spacing:.08em;color:#ffd88a;font-weight:600;
-  }
-  .date span{
-    display:block;margin-top:3px;font-size:10.5px;letter-spacing:.24em;
-    color:rgba(201,182,164,.55);
-  }
-
-  .sheet{
-    position:relative;margin-top:22px;border-radius:4px;
-    background:linear-gradient(160deg,#f3ead9,#e8dcc6);
-    box-shadow:0 26px 60px -24px rgba(0,0,0,.8), inset 0 0 60px rgba(160,130,90,.18);
-    padding:22px 20px 22px 46px;
-  }
-  .sheet::before{
-    content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;
-    background:rgba(190,120,100,.32);
-  }
-  #note{
-    display:block;width:100%;min-height:300px;resize:vertical;
-    border:0;outline:none;background:transparent;
-    font-family:"Songti SC","SimSun",Georgia,serif;
-    font-size:15.5px;line-height:34px;letter-spacing:.05em;color:#3c2f22;
-    background-image:repeating-linear-gradient(
-      0deg,transparent,transparent 33px,rgba(150,120,85,.16) 33px,rgba(150,120,85,.16) 34px
-    );
-    background-position:0 6px;
-  }
+  .date b{display:block;font-family:Georgia,"Songti SC",serif;font-size:17px;letter-spacing:.08em;color:#ffd88a;font-weight:600}
+  .date span{display:block;margin-top:3px;font-size:10.5px;letter-spacing:.24em;color:rgba(201,182,164,.55)}
+  .sheet{position:relative;margin-top:22px;border-radius:4px;background:linear-gradient(160deg,#f3ead9,#e8dcc6);box-shadow:0 26px 60px -24px rgba(0,0,0,.8), inset 0 0 60px rgba(160,130,90,.18);padding:22px 20px 22px 46px}
+  .sheet::before{content:"";position:absolute;left:34px;top:0;bottom:0;width:1px;background:rgba(190,120,100,.32)}
+  #note{display:block;width:100%;min-height:300px;resize:vertical;border:0;outline:none;background:transparent;font-family:"Songti SC","SimSun",Georgia,serif;font-size:15.5px;line-height:34px;letter-spacing:.05em;color:#3c2f22;background-image:repeating-linear-gradient(0deg,transparent,transparent 33px,rgba(150,120,85,.16) 33px,rgba(150,120,85,.16) 34px);background-position:0 6px}
   #note::placeholder{color:rgba(120,96,70,.45)}
-
-  .status{
-    display:flex;justify-content:space-between;align-items:baseline;
-    margin-top:10px;font-size:11px;letter-spacing:.14em;color:rgba(201,182,164,.5);
-    height:16px;
-  }
+  #note[readonly]{opacity:.55}
+  .status{display:flex;justify-content:space-between;align-items:baseline;margin-top:10px;font-size:11px;letter-spacing:.14em;color:rgba(201,182,164,.5);min-height:16px;gap:8px}
   .status .saved{color:#8fbf94;opacity:0;transition:opacity .4s}
   .status .saved.on{opacity:1}
-  .status .cloud{color:rgba(201,182,164,.42);transition:color .4s}
+  .status .cloud{color:rgba(201,182,164,.42);transition:color .4s;text-align:right}
   .status .cloud.on{color:#8fbf94}
-
-  .histTitle{
-    margin-top:34px;font-size:12px;letter-spacing:.3em;color:rgba(201,182,164,.6);
-    display:flex;justify-content:space-between;align-items:baseline;
-  }
+  .histTitle{margin-top:34px;font-size:12px;letter-spacing:.3em;color:rgba(201,182,164,.6);display:flex;justify-content:space-between;align-items:baseline}
   .histTitle em{font-style:normal;font-size:11px;letter-spacing:.1em;color:rgba(201,182,164,.4)}
   .hist{margin-top:12px;border-top:1px solid rgba(255,206,140,.1)}
-  .item{
-    display:flex;align-items:baseline;justify-content:space-between;gap:12px;
-    padding:13px 4px;border-bottom:1px solid rgba(255,206,140,.08);
-    cursor:pointer;transition:.25s;
-  }
+  .item{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid rgba(255,206,140,.08);cursor:pointer;transition:.25s}
   .item:hover{background:rgba(255,214,150,.04)}
-  .item .d{
-    font-family:Georgia,serif;font-size:13px;color:#d9b878;letter-spacing:.04em;
-    white-space:nowrap;
-  }
-  .item .t{
-    flex:1;font-size:12px;color:#9c8a7c;letter-spacing:.02em;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .item .x{
-    border:0;background:none;color:rgba(201,182,164,.3);font-size:14px;
-    cursor:pointer;padding:0 2px;transition:.2s;
-  }
+  .item .d{font-family:Georgia,serif;font-size:13px;color:#d9b878;letter-spacing:.04em;white-space:nowrap}
+  .item .t{flex:1;font-size:12px;color:#9c8a7c;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .item .x{border:0;background:none;color:rgba(201,182,164,.3);font-size:14px;cursor:pointer;padding:0 2px;transition:.2s}
   .item .x:hover{color:#e0836d}
   .empty{padding:16px 4px;font-size:12px;color:rgba(201,182,164,.45);letter-spacing:.08em}
-
   .tools{margin-top:24px;display:flex;gap:10px;flex-wrap:wrap}
-  .tools button{
-    padding:9px 16px;border-radius:999px;cursor:pointer;
-    background:rgba(255,214,150,.08);border:1px solid rgba(255,206,140,.22);
-    color:#e5d2b4;font-size:12px;letter-spacing:.12em;transition:.25s;
-  }
+  .tools button{padding:9px 16px;border-radius:999px;cursor:pointer;background:rgba(255,214,150,.08);border:1px solid rgba(255,206,140,.22);color:#e5d2b4;font-size:12px;letter-spacing:.12em;transition:.25s}
   .tools button:hover{background:rgba(255,214,150,.18);color:#ffe2b0}
-
-  .note2{
-    margin-top:26px;padding:15px 17px;border-radius:12px;
-    background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
-    font-size:12px;line-height:1.9;color:#a89585;letter-spacing:.04em;
-  }
-  @media(max-width:560px){
-    h1{font-size:23px}
-    .sheet{padding:18px 16px 18px 38px}
-    .sheet::before{left:26px}
-    #note{min-height:260px;font-size:15px}
-  }
+  .note2{margin-top:26px;padding:15px 17px;border-radius:12px;background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);font-size:12px;line-height:1.9;color:#a89585;letter-spacing:.04em}
+  @media(max-width:560px){h1{font-size:23px}.sheet{padding:18px 16px 18px 38px}.sheet::before{left:26px}#note{min-height:260px;font-size:15px}}
 </style>
 </head>
 <body>
@@ -148,12 +69,12 @@
   </div>
 
   <div class="sheet">
-    <textarea id="note" placeholder="今天想记点什么…"></textarea>
+    <textarea id="note" readonly placeholder="正在把云端的那几天取回来…"></textarea>
   </div>
 
   <div class="status">
     <span id="count">0 字</span>
-    <span class="cloud" id="cloudTip">未连云端</span>
+    <span class="cloud" id="cloudTip">正在连云端…</span>
     <span class="saved" id="saved">已保存</span>
   </div>
 
@@ -165,12 +86,13 @@
 
   <div class="tools">
     <button id="todayBtn">回到今天</button>
+    <button id="syncBtn">重新同步</button>
     <button id="copyBtn">复制全部</button>
     <button id="exportBtn">导出为文件</button>
   </div>
 
   <div class="note2" id="note2">
-    文字先存在这台设备上，同时会传到云端；两个人用各自的手机打开，看到的是同一份。重要的日子还是建议点“导出为文件”留一份。
+    在这台设备上第一次打开时，它会先把云端的几天取回来（几秒），取回来之前纸是不能写的，以免把云端的内容盖成空白。之后每写一句都会自动存本机并传到云端。
   </div>
 </div>
 
@@ -197,6 +119,8 @@
   var note2El = document.getElementById('note2');
 
   var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  var ready = false;
+  var baseline = '';
 
   function pad(n) { return ('0' + n).slice(-2); }
   function key(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -268,16 +192,22 @@
     if (savedTimer) clearTimeout(savedTimer);
     savedTimer = setTimeout(function () { savedEl.classList.remove('on'); }, 1600);
   }
+
+  // 只在“确实改动过”时写，且首次同步完成前一律不写，避免把云端内容盖成空白
   function flush() {
+    if (!ready) return;
     var k = key(cur);
-    setRaw(k, noteEl.value);
+    var v = noteEl.value;
+    if (v === baseline) return;
+    setRaw(k, v);
+    baseline = v;
     updateCount();
     flashSaved();
     renderHist();
   }
   function scheduleSave() {
     if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = setTimeout(flush, 500);
+    saveTimer = setTimeout(flush, 600);
   }
 
   function updateCount() {
@@ -290,7 +220,9 @@
     var isToday = k === key(today);
     dateText.textContent = label(cur);
     dateSub.textContent = cur.getFullYear() + ' · ' + WEEK[cur.getDay()] + (isToday ? ' · 今天' : '');
-    noteEl.value = getRaw(k);
+    var v = getRaw(k);
+    noteEl.value = v;
+    baseline = v;
     noteEl.placeholder = isToday ? '今天想记点什么…' : '那天没有留下文字';
     nextBtn.disabled = !(cur < today);
     updateCount();
@@ -320,6 +252,35 @@
     histEl.innerHTML = html;
   }
 
+  function setCloud(ok, extra) {
+    cloudEl.className = 'cloud' + (ok ? ' on' : '');
+    cloudEl.textContent = ok ? ('已同步' + (extra ? ' · ' + extra : '')) : '云端没连上，先存本机';
+  }
+
+  function syncNow(done) {
+    if (!S || !S.sync) { ready = true; noteEl.readOnly = false; setCloud(false); load(); if (done) done(); return; }
+    ready = false;
+    noteEl.readOnly = true;
+    cloudEl.className = 'cloud';
+    cloudEl.textContent = '正在取回云端…';
+    var finished = false;
+    function finish(ok) {
+      if (finished) return;
+      finished = true;
+      ready = true;
+      noteEl.readOnly = false;
+      load();
+      var n = getIndex().length;
+      setCloud(ok, ok ? ('云端 ' + n + ' 天') : '');
+      if (!ok) {
+        note2El.textContent = '这次没连上云端，先写在这台设备上，字会在网络恢复后补传。点了“重新同步”可以再试一次。';
+      }
+      if (done) done(ok);
+    }
+    S.sync(PREFIX, function (ok) { finish(ok); });
+    setTimeout(function () { finish(false); }, 3500);
+  }
+
   noteEl.addEventListener('input', function () {
     updateCount();
     scheduleSave();
@@ -346,6 +307,10 @@
     cur = new Date(today);
     load();
   });
+  document.getElementById('syncBtn').addEventListener('click', function () {
+    flush();
+    syncNow();
+  });
 
   histEl.addEventListener('click', function (e) {
     var del = e.target.getAttribute && e.target.getAttribute('data-del');
@@ -353,7 +318,7 @@
       e.stopPropagation();
       if (!window.confirm('删掉 ' + del + ' 这一天？')) return;
       setRaw(del, '');
-      if (key(cur) === del) { noteEl.value = ''; updateCount(); }
+      if (key(cur) === del) { noteEl.value = ''; baseline = ''; updateCount(); }
       renderHist();
       return;
     }
@@ -412,29 +377,12 @@
 
   window.addEventListener('beforeunload', function () { flush(); });
 
-  function bootCloud() {
-    if (!S || !S.sync) {
-      cloudEl.textContent = '只存在本机';
-      return;
-    }
-    cloudEl.textContent = '正在连云端…';
-    S.sync(PREFIX, function (ok) {
-      if (ok) {
-        cloudEl.className = 'cloud on';
-        cloudEl.textContent = '已同步云端';
-        note2El.textContent = '文字会存到云端，两个人用各自的手机打开都能看到同一天写的内容，换设备也不会丢。重要的日子还是建议点“导出为文件”留一份。';
-        if (!noteEl.value) load();
-        else renderHist();
-      } else {
-        cloudEl.textContent = '云端没连上，先存本机';
-        note2El.textContent = '现在没连上云端，文字先存在这台设备上，网络回来后会自动补传。';
-      }
-    });
-  }
-
+  // 先渲染骨架（但纸保持只读），拉完云端再准写
+  dateText.textContent = label(cur);
+  dateSub.textContent = cur.getFullYear() + ' · ' + WEEK[cur.getDay()] + ' · 今天';
   migrateLegacy();
-  load();
-  bootCloud();
+  renderHist();
+  syncNow();
 })();
 </script>
 </body>
