@@ -76,6 +76,9 @@
   .rd-foot .num{flex:none;font-size:11.5px;color:#9c8b71;font-variant-numeric:tabular-nums}
   .rd-foot button:disabled{opacity:.35}
   .rd-foot .bm{flex:none;padding:11px 12px;background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.42);color:#ffe9c4}
+  .cloud{margin-top:18px;font-size:10.5px;color:#6f5f4b;letter-spacing:.05em}
+  .cloud i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#7f6f58;margin-right:5px;vertical-align:1px}
+  .cloud.on i{background:#8fbf8a}
 </style>
 </head>
 <body>
@@ -100,7 +103,9 @@
     <div id='mkList'></div>
   </div>
 
-  <p class='foot'>进度和书签先记在这台设备上；导入的 txt 也只放在本机，不上传。等接上云端，两个人看到的会是同一份。</p>
+  <p class='cloud' id='cloudTip'><i></i>正在连云端…</p>
+
+  <p class='foot'>书架、读到第几页、书签都会同步给另一个人，谁翻到哪都算数。导入的 txt 正文只留在导入的那台设备上，不上传。</p>
 </div>
 
 <div class='sheet' id='sheet'>
@@ -138,14 +143,16 @@
   </div>
 </div>
 
+<script src='../store.js'></script>
 <script>
 (function () {
   'use strict';
-  var KEY = 'room_books_v1';
-  var MKEY = 'room_book_marks_v1';
+  var S = (typeof RoomStore !== 'undefined' && RoomStore) ? RoomStore : null;
+  var K_BOOKS = 'books_shelf';
+  var K_MARKS = 'book_marks';
   var PER = 1000;
   var books = [], cur = null, page = 1, total = 1, txt = '';
-  var marks = [];
+  var marks = [], booted = false;
 
   var gridEl = document.getElementById('grid');
   var contEl = document.getElementById('contBox');
@@ -154,24 +161,47 @@
   var reader = document.getElementById('reader');
   var mkList = document.getElementById('mkList');
   var mkCount = document.getElementById('mkCount');
+  var cloudTip = document.getElementById('cloudTip');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
+  function isArr(x) { return Object.prototype.toString.call(x) === '[object Array]'; }
+
+  function kvGet(k, def) {
+    if (S) { try { return S.get(k, def); } catch (e) {} }
+    try {
+      var s = localStorage.getItem('room_' + k);
+      if (!s) return def;
+      var o = JSON.parse(s);
+      return (o && o.d !== undefined) ? o.d : def;
+    } catch (e) { return def; }
+  }
+  function kvSet(k, v) {
+    if (S) { try { S.set(k, v); return; } catch (e) {} }
+    try { localStorage.setItem('room_' + k, JSON.stringify({ at: Date.now(), d: v })); } catch (e) {}
+  }
+
   function load() {
-    try { books = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { books = []; }
-    if (Object.prototype.toString.call(books) !== '[object Array]') books = [];
-    try { marks = JSON.parse(localStorage.getItem(MKEY) || '[]') || []; } catch (e) { marks = []; }
-    if (Object.prototype.toString.call(marks) !== '[object Array]') marks = [];
+    books = kvGet(K_BOOKS, []);
+    if (!isArr(books)) books = [];
+    marks = kvGet(K_MARKS, []);
+    if (!isArr(marks)) marks = [];
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(books)); } catch (e) { alert('存不下了，删几本旧书再试'); }
+  function save() { kvSet(K_BOOKS, books); }
+  function saveMarks() { kvSet(K_MARKS, marks); }
+
+  function migrateOld() {
+    try {
+      var ob = JSON.parse(localStorage.getItem('room_books_v1') || '[]');
+      if (isArr(ob) && ob.length && !books.length) { books = ob; save(); }
+      var om = JSON.parse(localStorage.getItem('room_book_marks_v1') || '[]');
+      if (isArr(om) && om.length && !marks.length) { marks = om; saveMarks(); }
+    } catch (e) {}
   }
-  function saveMarks() {
-    try { localStorage.setItem(MKEY, JSON.stringify(marks)); } catch (e) {}
-  }
+
   function txtKey(id) { return 'room_book_txt_' + id; }
   function getTxt(b) {
     try { return localStorage.getItem(txtKey(b.id)) || ''; } catch (e) { return ''; }
@@ -231,6 +261,51 @@
     renderCont();
     renderMarks();
   }
+
+  function seed() {
+    books = [
+      { id: 'seed1', t: '小王子', a: '圣埃克苏佩里', tot: 96, prog: 1, url: 'https://book.douban.com/subject/1084336/', kind: 'link', at: 0 },
+      { id: 'seed2', t: '红楼梦', a: '曹雪芹', tot: 1606, prog: 1, url: 'https://zh.wikisource.org/wiki/红楼梦', kind: 'link', at: 0 }
+    ];
+    save();
+  }
+
+  function boot() {
+    load();
+    migrateOld();
+    if (!books.length) seed();
+    render();
+    booted = true;
+    if (!S || !S.sync) { cloudTip.textContent = '未接云端，只记在这台设备上'; return; }
+    cloudTip.innerHTML = '<i></i>正在和云端对一遍…';
+    var left = 2;
+    function one() {
+      left--;
+      if (left > 0) return;
+      load();
+      migrateOld();
+      if (!books.length) seed();
+      render();
+      cloudTip.className = 'cloud on';
+      cloudTip.innerHTML = '<i></i>已连云端，两个人的书架是同一份';
+    }
+    S.sync(K_BOOKS, one);
+    S.sync(K_MARKS, one);
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !booted || !S || !S.sync) return;
+    if (reader.className.indexOf('on') >= 0) return;
+    var left = 2;
+    function one() {
+      left--;
+      if (left > 0) return;
+      load();
+      render();
+    }
+    S.sync(K_BOOKS, one);
+    S.sync(K_MARKS, one);
+  });
 
   gridEl.addEventListener('click', function (e) {
     var del = e.target.getAttribute && e.target.getAttribute('data-del');
@@ -372,15 +447,7 @@
     putBook('link', '');
   };
 
-  load();
-  if (!books.length) {
-    books = [
-      { id: 'seed1', t: '小王子', a: '圣埃克苏佩里', tot: 96, prog: 1, url: 'https://book.douban.com/subject/1084336/', kind: 'link', at: 0 },
-      { id: 'seed2', t: '红楼梦', a: '曹雪芹', tot: 1606, prog: 1, url: 'https://zh.wikisource.org/wiki/红楼梦', kind: 'link', at: 0 }
-    ];
-    save();
-  }
-  render();
+  boot();
 })();
 </script>
 </body>
