@@ -44,7 +44,6 @@
   .row.done .dot:after{background:#ffd9a0}
   .txt{flex:1;min-width:0;font-size:14px;line-height:1.6;color:#f4e6d0;word-break:break-word}
   .row.done .txt{color:#8d7c63;text-decoration:line-through}
-  .when{flex:none;font-size:10.5px;color:#7a6a54;letter-spacing:.06em;padding-top:3px}
   .del{flex:none;width:24px;height:24px;border:0;background:transparent;color:#7a6a54;font-size:15px;cursor:pointer;line-height:1}
   .del:active{color:#c2826f}
 
@@ -112,14 +111,6 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { toastEl.className = 'toast'; }, 2200);
   }
-  function dayText(at) {
-    if (!at) return '';
-    var d = new Date(at);
-    var n = new Date();
-    var same = d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth() && d.getDate() === n.getDate();
-    if (same) return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
-    return (d.getMonth() + 1) + '/' + d.getDate();
-  }
 
   function save() {
     S.set(KEY, items);
@@ -153,14 +144,11 @@
         h += "<div class='row" + (it.d ? ' done' : '') + "' data-id='" + esc(it.id) + "'>" +
           "<span class='dot' data-act='toggle'></span>" +
           "<span class='txt'>" + esc(it.t) + '</span>' +
-          "<span class='when'>" + esc(dayText(it.at)) + '</span>' +
           "<button class='del' data-act='del' title='删掉'>✕</button>" +
           '</div>';
       }
       listEl.innerHTML = h;
     }
-    tabTodo.textContent = '还没做';
-    tabDone.textContent = '已经做完';
     paintStat();
   }
 
