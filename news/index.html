@@ -95,7 +95,7 @@
     return pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
-  /* ---------- 缓存（同一天半小时内不重复拉） ---------- */
+  /* ---------- 缓存（同一天半小时内不反复拉） ---------- */
   function cacheRead() {
     try {
       var o = JSON.parse(localStorage.getItem(CKEY) || 'null');
@@ -112,14 +112,14 @@
     } catch (e) {}
   }
 
-  /* ---------- 新浪滚动新闻（JSONP，避开跨域） ---------- */
+  /* ---------- 新浪滚动新闻（JSONP，回调名只能用字母数字） ---------- */
   var seq = 0;
   function jsonpGet(url, cb, fail) {
-    var name = '__sinaCb' + (++seq);
+    var name = 'sinaCb' + (++seq);
     var done = false;
     var s = document.createElement('script');
     function clean() {
-      try { delete window[name]; } catch (e) { window[name] = null; }
+      try { window[name] = null; } catch (e) {}
       s.onerror = null;
       if (s.parentNode) s.parentNode.removeChild(s);
     }
@@ -161,6 +161,16 @@
 
   function sinaMulti(lids, num, cb) {
     var left = lids.length, got = [], bad = 0;
+    function finish() {
+      var seen = {}, out = [];
+      got.sort(function (a, b) { return b.c - a.c; });
+      for (var i = 0; i < got.length; i++) {
+        if (seen[got[i].u]) continue;
+        seen[got[i].u] = 1;
+        out.push(got[i]);
+      }
+      cb(out, bad);
+    }
     for (var i = 0; i < lids.length; i++) {
       (function (lid) {
         var url = 'https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=' + lid +
@@ -173,16 +183,6 @@
           if (--left === 0) finish();
         });
       })(lids[i]);
-    }
-    function finish() {
-      var seen = {}, out = [];
-      got.sort(function (a, b) { return b.c - a.c; });
-      for (var i = 0; i < got.length; i++) {
-        if (seen[got[i].u]) continue;
-        seen[got[i].u] = 1;
-        out.push(got[i]);
-      }
-      cb(out, bad);
     }
   }
 
@@ -203,21 +203,11 @@
     x.send();
   }
   function loadFeel(cb) {
-    var need = 6, got = [], seen = {};
-    function tick() {
-      if (got.length >= need || (--need === 0 && got.length)) return done();
-    }
-    var left = 0;
-    function done() {
-      if (left) return;
-      cb(got);
-    }
-    for (var i = 0; i < 10; i++) {
-      left++;
+    var got = [], seen = {}, pending = 9;
+    for (var i = 0; i < 9; i++) {
       oneQuote(function (q) {
-        left--;
         if (q && q.q && !seen[q.q] && got.length < 6) { seen[q.q] = 1; got.push(q); }
-        if (left === 0) cb(got);
+        if (--pending === 0) cb(got);
       });
     }
   }
