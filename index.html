@@ -84,11 +84,13 @@
   body.dark .spot b{background:rgba(18,14,12,.9)}
   body.dark .cap h1{color:#cdbfa6}
   body.dark .cap p{color:#8d7c63}
+  #spots{position:absolute;inset:0;pointer-events:none}
   .spot{
     position:absolute;display:block;
     padding:0;border:0;background:transparent;
     cursor:pointer;border-radius:18px;
     -webkit-tap-highlight-color:transparent;
+    pointer-events:auto;
     outline:none;
   }
   .spot::after{
@@ -239,14 +241,7 @@
     </div>
     <div class='darkmask'></div>
 
-    <button class='spot' data-act='window' style='left:35.6%;top:8.2%;width:34.7%;height:21.5%'><i></i><b>看看窗外</b></button>
-    <button class='spot' data-act='mail'   style='left:27.8%;top:32.2%;width:46.3%;height:29.4%'><i></i><b>床上的信</b></button>
-    <button class='spot' data-act='tree'   style='left:63.5%;top:35.5%;width:10%;height:12%'><i></i><b>小圣诞树</b></button>
-    <button class='spot' data-act='photos' style='left:0;top:75%;width:11%;height:22%'><i></i><b>桌上的照片</b></button>
-    <button class='spot' data-act='news'   style='left:12%;top:70.5%;width:17%;height:16%'><i></i><b>桌上的电脑</b></button>
-    <button class='spot' data-act='books'  style='left:74%;top:13%;width:14%;height:37%'><i></i><b>床边的书架</b></button>
-    <button class='spot' data-act='music'  style='left:63.9%;top:57.5%;width:35.6%;height:30.8%'><i></i><b>窝在沙发听歌</b></button>
-    <button class='spot' data-act='days'   style='left:41.7%;top:63.1%;width:23%;height:18.2%'><i></i><b>一起的日子</b></button>
+    <div id='spots'></div>
   </div>
 </div>
 
@@ -263,6 +258,7 @@
 <div class='toast' id='toast'></div>
 <div class='veil' id='veil'>正在开门</div>
 
+<script src='spots.js'></script>
 <script>
 (function () {
   'use strict';
@@ -303,6 +299,21 @@
     try { sessionStorage.setItem(PASS_KEY, '1'); } catch (e) {}
     try { localStorage.setItem(PASS_KEY, '1'); } catch (e) {}
   }
+
+  /* ---------- 屋里的热点（内容写在 spots.js，加重西只改那个文件） ---------- */
+  function buildSpots() {
+    var host = document.getElementById('spots');
+    var list = window.SPOTS || [];
+    if (!host || !list.length) return;
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      h += "<button class='spot' data-act='" + s.a + "' style='left:" + s.l + '%;top:' + s.t +
+        '%;width:' + s.w + '%;height:' + s.h + "%'><i></i><b>" + s.n + '</b></button>';
+    }
+    host.innerHTML = h;
+  }
+  buildSpots();
 
   /* ---------- 背景音乐 ---------- */
   var bgmFrame = null;
@@ -567,6 +578,7 @@
     if (act === 'mail') { window.location.href = 'letters/'; return; }
     if (act === 'news') { window.location.href = 'news/'; return; }
     if (act === 'books') { window.location.href = 'books/'; return; }
+    if (act === 'cabinet') { window.location.href = 'todo/'; return; }
   }
 
   var spots = document.querySelectorAll('.spot');
