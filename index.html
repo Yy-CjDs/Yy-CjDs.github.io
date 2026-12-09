@@ -20,14 +20,12 @@
     filter:blur(30px) brightness(.38) saturate(1.06);
     transform:scale(1.06);
   }
-
   .stage{
     position:relative;z-index:1;
     width:100%;height:100vh;height:100dvh;
     display:flex;align-items:center;justify-content:center;
     overflow:hidden;
   }
-
   .room{
     position:relative;
     height:100%;
@@ -42,7 +40,6 @@
     transition:filter .9s ease;
   }
   body.night .room img{filter:brightness(.46) saturate(1.06) sepia(.18) hue-rotate(-6deg)}
-
   .nightmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity .9s ease;
@@ -52,7 +49,6 @@
       radial-gradient(circle at 50% 52%, rgba(0,0,0,0) 38%, rgba(8,4,2,.52) 100%);
   }
   body.night .nightmask{opacity:1}
-
   .winmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity 1.4s ease;
@@ -62,7 +58,6 @@
   body.dark .winmask{opacity:1}
   body.night::before{filter:blur(30px) brightness(.26) saturate(.95)}
   body.dark::before{filter:blur(30px) brightness(.13) saturate(.55)}
-
   .lamps{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
   body.night .lamps{opacity:1}
   .lamp{
@@ -75,7 +70,6 @@
     from{transform:scale(.97);opacity:.86}
     to{transform:scale(1.04);opacity:1}
   }
-
   .darkmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity 1.6s ease;
@@ -90,7 +84,6 @@
   body.dark .spot b{background:rgba(18,14,12,.9)}
   body.dark .cap h1{color:#cdbfa6}
   body.dark .cap p{color:#8d7c63}
-
   .spot{
     position:absolute;display:block;
     padding:0;border:0;background:transparent;
@@ -134,7 +127,6 @@
   body.hint .spot i{opacity:.9}
   body.hint .spot b{opacity:1;transform:translate(-50%,0)}
   .spot:hover b,.spot:focus b{opacity:1;transform:translate(-50%,0)}
-
   .cap{position:fixed;z-index:5;pointer-events:none;display:none}
   body.capTop .cap{
     display:block;top:0;left:0;right:0;padding:26px 20px 0;text-align:center;
@@ -152,7 +144,6 @@
     margin-top:7px;font-size:10.5px;letter-spacing:.26em;
     color:#b39a75;text-shadow:0 2px 10px rgba(0,0,0,.5);
   }
-
   .toast{
     position:fixed;left:50%;bottom:6%;transform:translate(-50%,12px);
     opacity:0;transition:opacity .35s ease,transform .35s ease;
@@ -164,7 +155,6 @@
     box-shadow:0 10px 30px rgba(0,0,0,.35);
   }
   .toast.on{opacity:1;transform:translate(-50%,0)}
-
   .veil{
     position:fixed;inset:0;z-index:20;background:#1b1410;
     display:flex;align-items:center;justify-content:center;
@@ -172,7 +162,6 @@
     transition:opacity .6s ease;
   }
   .veil.off{opacity:0;pointer-events:none}
-
   .gate{
     position:fixed;inset:0;z-index:40;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -207,7 +196,6 @@
     25%{transform:translateX(-7px)}
     75%{transform:translateX(7px)}
   }
-
   @media (min-aspect-ratio: 1/1){
     .room{border-radius:6px}
   }
@@ -241,7 +229,9 @@
     <button class='spot' data-act='window' style='left:35.6%;top:8.2%;width:34.7%;height:21.5%'><i></i><b>看看窗外</b></button>
     <button class='spot' data-act='mail'   style='left:27.8%;top:32.2%;width:46.3%;height:29.4%'><i></i><b>床上的信</b></button>
     <button class='spot' data-act='tree'   style='left:63.5%;top:35.5%;width:10%;height:12%'><i></i><b>小圣诞树</b></button>
-    <button class='spot' data-act='photos' style='left:0;top:65.2%;width:27%;height:28.7%'><i></i><b>桌上的照片</b></button>
+    <button class='spot' data-act='photos' style='left:0;top:75%;width:11%;height:22%'><i></i><b>桌上的照片</b></button>
+    <button class='spot' data-act='news'   style='left:12%;top:70.5%;width:17%;height:16%'><i></i><b>桌上的电脑</b></button>
+    <button class='spot' data-act='books'  style='left:74%;top:13%;width:14%;height:37%'><i></i><b>床边的书架</b></button>
     <button class='spot' data-act='music'  style='left:63.9%;top:57.5%;width:35.6%;height:30.8%'><i></i><b>窝在沙发听歌</b></button>
     <button class='spot' data-act='days'   style='left:41.7%;top:63.1%;width:23%;height:18.2%'><i></i><b>一起的日子</b></button>
   </div>
@@ -258,8 +248,6 @@
 <script>
 (function () {
   'use strict';
-
-  /* ============ 改成你们的 ============ */
   var CFG = {
     me: '我',
     you: '你',
@@ -267,7 +255,6 @@
     title: '我们的小屋'
   };
   var PASS = ['hy', 'dy'];
-  /* ======================================== */
 
   var RATIO = 1080 / 1427;
   var room = document.getElementById('room');
@@ -282,7 +269,6 @@
 
   if (document.title !== CFG.title) document.title = CFG.title;
 
-  /* ---------- 门口说暗号 ---------- */
   function unlocked() {
     try { return localStorage.getItem('room_pass') === '1'; } catch (e) { return false; }
   }
@@ -294,7 +280,7 @@
   function openGate() {
     if (!gate) return;
     if (unlocked()) { gate.style.display = 'none'; return; }
-    if (location.search.indexOf('need=1') >= 0) gateMsg.textContent = '先进小屋，再逛别处';
+    if (location.search.indexOf('need=1') >= 0) gateMsg.textContent = '先进小屋，再逗别处';
     setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 420);
   }
   if (gateForm) {
@@ -324,7 +310,6 @@
     var h = w / RATIO;
     room.style.width = Math.round(w) + 'px';
     room.style.height = Math.round(h) + 'px';
-
     var bandTop = (H - h) / 2;
     var bandSide = (W - w) / 2;
     document.body.classList.remove('capTop');
@@ -338,9 +323,7 @@
   }
   fit();
   window.addEventListener('resize', fit);
-  window.addEventListener('orientationchange', function () {
-    setTimeout(fit, 260);
-  });
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 260); });
 
   var toastTimer = null;
   function toast(msg) {
@@ -375,7 +358,6 @@
     if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
   }
 
-  // 白天 / 夜里：跟着呼和浩特的真实时间走
   var LAT = 40.8424, LON = 111.7490, TZ = 'Asia/Shanghai';
   var riseMin = 7 * 60 + 40, setMin = 17 * 60 + 5;
 
@@ -459,6 +441,8 @@
     if (act === 'photos') { window.location.href = 'photos/'; return; }
     if (act === 'days') { window.location.href = 'days/'; return; }
     if (act === 'mail') { window.location.href = 'letters/'; return; }
+    if (act === 'news') { window.location.href = 'news/'; return; }
+    if (act === 'books') { window.location.href = 'books/'; return; }
   }
 
   var spots = document.querySelectorAll('.spot');
@@ -478,9 +462,7 @@
   }
   function startHint() {
     document.body.classList.add('hint');
-    hintTimer = setTimeout(function () {
-      document.body.classList.remove('hint');
-    }, 3200);
+    hintTimer = setTimeout(function () { document.body.classList.remove('hint'); }, 3200);
     document.body.addEventListener('touchstart', clearHint, { passive: true });
   }
 
@@ -509,7 +491,6 @@
     });
     setTimeout(function () { if (veil && veil.style.display !== 'none') veilOff(); }, 6000);
   }
-
 })();
 </script>
 </body>
