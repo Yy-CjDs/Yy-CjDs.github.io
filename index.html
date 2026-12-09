@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang='zh-CN'>
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#241a12">
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'>
+<meta name='theme-color' content='#241a12'>
 <title>我们的小屋</title>
-<meta name="description" content="屋子是我们的，屋里的东西都能点开。">
+<meta name='description' content='屋子是我们的，屋里的东西都能点开。'>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{height:100%;background:#1b1410;overflow:hidden}
   body{
-    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    font-family:'PingFang SC','Hiragino Sans GB','Microsoft YaHei',system-ui,sans-serif;
     -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;
     color:#fbf3e4;
   }
   body::before{
-    content:"";position:fixed;inset:-60px;z-index:0;
+    content:'';position:fixed;inset:-60px;z-index:0;
     background:url(room.jpg) center center/cover no-repeat;
     filter:blur(30px) brightness(.38) saturate(1.06);
     transform:scale(1.06);
@@ -53,7 +53,6 @@
   }
   body.night .nightmask{opacity:1}
 
-  /* 夜里窗外的天色 */
   .winmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity 1.4s ease;
@@ -64,7 +63,6 @@
   body.night::before{filter:blur(30px) brightness(.26) saturate(.95)}
   body.dark::before{filter:blur(30px) brightness(.13) saturate(.55)}
 
-  /* 夜里点着的几盏暖灯 */
   .lamps{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
   body.night .lamps{opacity:1}
   .lamp{
@@ -78,7 +76,6 @@
     to{transform:scale(1.04);opacity:1}
   }
 
-  /* 十一点以后：熄灯 */
   .darkmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity 1.6s ease;
@@ -102,7 +99,7 @@
     outline:none;
   }
   .spot::after{
-    content:"";position:absolute;inset:0;border-radius:18px;
+    content:'';position:absolute;inset:0;border-radius:18px;
     border:2px solid rgba(255,244,216,0);
     box-shadow:0 0 0 0 rgba(255,206,120,0) inset;
     transition:border-color .3s ease,box-shadow .3s ease,background .3s ease;
@@ -147,7 +144,7 @@
     padding-left:max(24px,5vw);text-align:left;
   }
   .cap h1{
-    font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600;
+    font-family:'Songti SC','SimSun',Georgia,serif;font-weight:600;
     font-size:19px;letter-spacing:.18em;color:#f7e8cb;
     text-shadow:0 2px 12px rgba(0,0,0,.5);
   }
@@ -176,6 +173,41 @@
   }
   .veil.off{opacity:0;pointer-events:none}
 
+  .gate{
+    position:fixed;inset:0;z-index:40;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 38%,#2b2017,#140e0a 72%);
+    transition:opacity .55s ease;
+  }
+  .gate.off{opacity:0;pointer-events:none}
+  .gate h2{
+    font-family:'Songti SC','SimSun',Georgia,serif;font-weight:600;
+    font-size:21px;letter-spacing:.26em;color:#f7e8cb;
+    text-shadow:0 2px 16px rgba(0,0,0,.6);
+  }
+  .gate p{margin-top:12px;font-size:11px;letter-spacing:.2em;color:#9c8767}
+  .gate form{margin-top:28px;display:flex;gap:9px;width:min(300px,74vw)}
+  .gate input{
+    flex:1;min-width:0;padding:13px 14px;border-radius:13px;text-align:center;
+    font-size:15px;letter-spacing:.32em;text-transform:lowercase;color:#fdf3de;
+    background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.18);
+    outline:none;-webkit-appearance:none;appearance:none;
+  }
+  .gate input:focus{border-color:rgba(255,196,116,.55);background:rgba(255,240,210,.09)}
+  .gate button{
+    flex:none;padding:0 20px;border-radius:13px;cursor:pointer;
+    font-size:13px;letter-spacing:.14em;
+    background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);color:#ffe9c4;
+  }
+  .gate button:active{background:rgba(255,196,116,.28)}
+  .gate .msg{margin-top:14px;height:16px;font-size:11.5px;letter-spacing:.1em;color:#c2826f}
+  .gate form.shake{animation:shake .34s ease}
+  @keyframes shake{
+    0%,100%{transform:translateX(0)}
+    25%{transform:translateX(-7px)}
+    75%{transform:translateX(7px)}
+  }
+
   @media (min-aspect-ratio: 1/1){
     .room{border-radius:6px}
   }
@@ -183,35 +215,45 @@
 </head>
 <body>
 
-<div class="stage">
-  <div class="room" id="room">
-    <img id="pic" src="room.jpg" alt="我们的小屋" draggable="false">
-    <div class="nightmask"></div>
-    <div class="winmask"></div>
-    <div class="lamps">
-      <div class="lamp" style="left:17%;top:27%;width:360px;height:360px;margin-left:-180px;margin-top:-180px;background:radial-gradient(circle,rgba(255,208,138,.72),rgba(255,168,78,.30) 42%,rgba(255,150,60,0) 70%)"></div>
-      <div class="lamp" style="left:68%;top:31%;width:320px;height:320px;margin-left:-160px;margin-top:-160px;background:radial-gradient(circle,rgba(255,202,130,.62),rgba(255,162,72,.26) 42%,rgba(255,150,60,0) 70%);animation-delay:-2.5s"></div>
-      <div class="lamp" style="left:10%;top:73%;width:330px;height:330px;margin-left:-165px;margin-top:-165px;background:radial-gradient(circle,rgba(255,212,146,.66),rgba(255,170,80,.26) 44%,rgba(255,150,60,0) 72%);animation-delay:-4s"></div>
-      <div class="lamp" style="left:46%;top:70%;width:210px;height:210px;margin-left:-105px;margin-top:-105px;background:radial-gradient(circle,rgba(255,218,158,.62),rgba(255,172,84,.22) 44%,rgba(255,150,60,0) 72%);animation-delay:-1.2s"></div>
-    </div>
-    <div class="darkmask"></div>
+<div class='gate' id='gate'>
+  <h2>我们的小屋</h2>
+  <p>说个暗号才开门</p>
+  <form id='gateForm' autocomplete='off'>
+    <input id='gateInput' type='text' autocomplete='off' autocapitalize='off' spellcheck='false' maxlength='12' placeholder='暗号'>
+    <button type='submit'>进门</button>
+  </form>
+  <div class='msg' id='gateMsg'></div>
+</div>
 
-    <button class="spot" data-act="window" style="left:35.6%;top:8.2%;width:34.7%;height:21.5%"><i></i><b>看看窗外</b></button>
-    <button class="spot" data-act="mail"   style="left:27.8%;top:32.2%;width:46.3%;height:29.4%"><i></i><b>床上的信</b></button>
-    <button class="spot" data-act="tree"   style="left:63.5%;top:35.5%;width:10%;height:12%"><i></i><b>小圣诞树</b></button>
-    <button class="spot" data-act="photos" style="left:0;top:65.2%;width:27%;height:28.7%"><i></i><b>桌上的照片</b></button>
-    <button class="spot" data-act="music"  style="left:63.9%;top:57.5%;width:35.6%;height:30.8%"><i></i><b>窝在沙发听歌</b></button>
-    <button class="spot" data-act="days"   style="left:41.7%;top:63.1%;width:23%;height:18.2%"><i></i><b>一起的日子</b></button>
+<div class='stage'>
+  <div class='room' id='room'>
+    <img id='pic' src='room.jpg' alt='我们的小屋' draggable='false'>
+    <div class='nightmask'></div>
+    <div class='winmask'></div>
+    <div class='lamps'>
+      <div class='lamp' style='left:17%;top:27%;width:360px;height:360px;margin-left:-180px;margin-top:-180px;background:radial-gradient(circle,rgba(255,208,138,.72),rgba(255,168,78,.30) 42%,rgba(255,150,60,0) 70%)'></div>
+      <div class='lamp' style='left:68%;top:31%;width:320px;height:320px;margin-left:-160px;margin-top:-160px;background:radial-gradient(circle,rgba(255,202,130,.62),rgba(255,162,72,.26) 42%,rgba(255,150,60,0) 70%);animation-delay:-2.5s'></div>
+      <div class='lamp' style='left:10%;top:73%;width:330px;height:330px;margin-left:-165px;margin-top:-165px;background:radial-gradient(circle,rgba(255,212,146,.66),rgba(255,170,80,.26) 44%,rgba(255,150,60,0) 72%);animation-delay:-4s'></div>
+      <div class='lamp' style='left:46%;top:70%;width:210px;height:210px;margin-left:-105px;margin-top:-105px;background:radial-gradient(circle,rgba(255,218,158,.62),rgba(255,172,84,.22) 44%,rgba(255,150,60,0) 72%);animation-delay:-1.2s'></div>
+    </div>
+    <div class='darkmask'></div>
+
+    <button class='spot' data-act='window' style='left:35.6%;top:8.2%;width:34.7%;height:21.5%'><i></i><b>看看窗外</b></button>
+    <button class='spot' data-act='mail'   style='left:27.8%;top:32.2%;width:46.3%;height:29.4%'><i></i><b>床上的信</b></button>
+    <button class='spot' data-act='tree'   style='left:63.5%;top:35.5%;width:10%;height:12%'><i></i><b>小圣诞树</b></button>
+    <button class='spot' data-act='photos' style='left:0;top:65.2%;width:27%;height:28.7%'><i></i><b>桌上的照片</b></button>
+    <button class='spot' data-act='music'  style='left:63.9%;top:57.5%;width:35.6%;height:30.8%'><i></i><b>窝在沙发听歌</b></button>
+    <button class='spot' data-act='days'   style='left:41.7%;top:63.1%;width:23%;height:18.2%'><i></i><b>一起的日子</b></button>
   </div>
 </div>
 
-<div class="cap" id="cap">
+<div class='cap' id='cap'>
   <h1>我们的小屋</h1>
   <p>屋里的东西都能点开</p>
 </div>
 
-<div class="toast" id="toast"></div>
-<div class="veil" id="veil">正在开门</div>
+<div class='toast' id='toast'></div>
+<div class='veil' id='veil'>正在开门</div>
 
 <script>
 (function () {
@@ -224,6 +266,7 @@
     anniversary: '2026-12-01',
     title: '我们的小屋'
   };
+  var PASS = ['hy', 'dy'];
   /* ======================================== */
 
   var RATIO = 1080 / 1427;
@@ -232,8 +275,46 @@
   var pic = document.getElementById('pic');
   var veil = document.getElementById('veil');
   var toastEl = document.getElementById('toast');
+  var gate = document.getElementById('gate');
+  var gateForm = document.getElementById('gateForm');
+  var gateInput = document.getElementById('gateInput');
+  var gateMsg = document.getElementById('gateMsg');
 
   if (document.title !== CFG.title) document.title = CFG.title;
+
+  /* ---------- 门口说暗号 ---------- */
+  function unlocked() {
+    try { return localStorage.getItem('room_pass') === '1'; } catch (e) { return false; }
+  }
+  function hideGate() {
+    if (!gate) return;
+    gate.classList.add('off');
+    setTimeout(function () { gate.style.display = 'none'; }, 620);
+  }
+  function openGate() {
+    if (!gate) return;
+    if (unlocked()) { gate.style.display = 'none'; return; }
+    if (location.search.indexOf('need=1') >= 0) gateMsg.textContent = '先进小屋，再逛别处';
+    setTimeout(function () { try { gateInput.focus(); } catch (e) {} }, 420);
+  }
+  if (gateForm) {
+    gateForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = (gateInput.value || '').replace(/\s/g, '').toLowerCase();
+      if (PASS.indexOf(v) >= 0) {
+        try { localStorage.setItem('room_pass', '1'); } catch (err) {}
+        gateMsg.textContent = '';
+        hideGate();
+      } else {
+        gateInput.value = '';
+        gateMsg.textContent = '暗号不对，再想想';
+        gateForm.classList.add('shake');
+        setTimeout(function () { gateForm.classList.remove('shake'); }, 400);
+        try { gateInput.focus(); } catch (err) {}
+      }
+    });
+  }
+  openGate();
 
   function fit() {
     var W = window.innerWidth;
@@ -288,7 +369,7 @@
   }
 
   if (dayCount) {
-    var dayPill = document.querySelector('.spot[data-act="days"] b');
+    var dayPill = document.querySelector('.spot[data-act=days] b');
     if (dayPill) dayPill.textContent = '第 ' + dayCount + ' 天';
     var dayCap = document.querySelector('.cap p');
     if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
@@ -333,7 +414,7 @@
     return '多云';
   }
 
-  var winPill = document.querySelector('.spot[data-act="window"] b');
+  var winPill = document.querySelector('.spot[data-act=window] b');
 
   function loadWeather() {
     var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT + '&longitude=' + LON +
@@ -390,7 +471,6 @@
     })(spots[i]);
   }
 
-  // 首屏：先亮出可点提示，再收起来
   var hintTimer = null;
   function clearHint() {
     document.body.classList.remove('hint');
