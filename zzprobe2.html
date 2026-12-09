@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>probe2</title><body><pre id="o">loading</pre><script>
+try{localStorage.setItem('room_pass','1')}catch(e){}
+var out=document.getElementById('o');
+var f=document.createElement('iframe');f.src='/music/';f.width=480;f.height=1000;document.body.appendChild(f);
+var ks=['rec','fav','hot','new','win'],i=0,res=[];
+f.onload=function(){setTimeout(step,600)};
+function step(){
+ if(i>=ks.length){out.textContent='RESULT '+res.join(' ; ');return;}
+ var d=f.contentDocument;
+ var t=d.querySelector('#tabs .tab[data-t="'+ks[i]+'"]');
+ if(t){t.click();}
+ setTimeout(function(){
+  var rows=f.contentDocument.querySelectorAll('#list .row');
+  var nodur=0;
+  for(var j=0;j<rows.length;j++){var sp=rows[j].querySelector('.dur');if(!sp||!sp.textContent){nodur++;}}
+  res.push(ks[i]+'='+rows.length+'/nodur'+nodur);
+  i++;step();
+ },900);
+}
+</script></body>
