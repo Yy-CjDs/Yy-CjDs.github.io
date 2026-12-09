@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>t3</title></head><body style="font:22px/1.4 sans-serif;padding:16px">
+<div id="o">WAIT</div>
+<script>
+var log = [];
+var name = 'sinaCb7';
+window[name] = function (j) { log.push('cb=' + ((j.result && j.result.data) || []).length); };
+var s = document.createElement('script');
+s.onerror = function () { log.push('script_error'); };
+s.src = 'https://feed.mix.sina.com.cn/api/roll/get?pageid=153&lid=2513&num=3&page=1&callback=' + name + '&r=' + Math.random();
+document.body.appendChild(s);
+setTimeout(function () { document.getElementById('o').textContent = 'OUT ' + log.join(' | '); }, 5000);
+</script>
+</body></html>
