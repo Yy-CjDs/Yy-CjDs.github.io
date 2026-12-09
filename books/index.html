@@ -38,6 +38,18 @@
   .bk .x{position:absolute;top:6px;right:8px;font-size:13px;color:#6f6049;padding:2px 4px}
   .add{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;min-height:104px;border-radius:14px;border:1px dashed rgba(255,240,210,.18);background:transparent;color:#8a7861;font-size:12px;cursor:pointer}
   .add b{font-size:19px;font-weight:400;color:#a08d6f}
+  .marks{margin-top:24px}
+  .marks h2{font-family:'Songti SC','SimSun',serif;font-size:14px;font-weight:600;letter-spacing:.12em;color:#e7d3b0;display:flex;justify-content:space-between;align-items:baseline}
+  .marks h2 span{font-family:inherit;font-size:10.5px;color:#7f6f58;letter-spacing:.06em}
+  .mk{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:11px 12px;border-radius:13px;background:rgba(255,240,210,.045);border:1px solid rgba(255,240,210,.09);cursor:pointer}
+  .mk:active{background:rgba(255,240,210,.09)}
+  .mk .bd{width:3px;align-self:stretch;border-radius:3px;background:linear-gradient(180deg,#ffca84,#ffb057);flex:none}
+  .mk .mn{flex:1;min-width:0}
+  .mk .ti{font-size:12.5px;color:#efdfc6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mk .sn{margin-top:4px;font-size:10.5px;line-height:1.7;color:#8d7d66;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .mk .pg{flex:none;font-size:10.5px;color:#c9a76f;letter-spacing:.04em}
+  .mk .x{flex:none;font-size:13px;color:#6f6049;padding:0 2px}
+  .mkempty{margin-top:10px;font-size:11px;line-height:1.8;color:#6f5f4b}
   .foot{margin-top:26px;font-size:10.5px;line-height:1.9;color:#6f5f4b;letter-spacing:.05em}
   .sheet{position:fixed;inset:0;z-index:40;display:none;align-items:flex-end;justify-content:center;background:rgba(8,6,4,.6);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   .sheet.on{display:flex}
@@ -59,10 +71,11 @@
   .rd-top button{background:none;border:0;color:#c6b193;font-size:12.5px;padding:4px 6px;cursor:pointer}
   .rd-body{flex:1;overflow:hidden;padding:6px 22px 0;display:flex;align-items:flex-start}
   .rd-body p{font-family:'Songti SC','SimSun',Georgia,serif;font-size:17px;line-height:2.05;color:#e8dcc7;white-space:pre-wrap;width:100%;max-height:100%;overflow:hidden}
-  .rd-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,240,210,.08)}
+  .rd-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,240,210,.08)}
   .rd-foot button{flex:1;padding:11px;border-radius:11px;font-size:12.5px;cursor:pointer;background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.13);color:#e0cfb2}
   .rd-foot .num{flex:none;font-size:11.5px;color:#9c8b71;font-variant-numeric:tabular-nums}
   .rd-foot button:disabled{opacity:.35}
+  .rd-foot .bm{flex:none;padding:11px 12px;background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.42);color:#ffe9c4}
 </style>
 </head>
 <body>
@@ -73,7 +86,7 @@
   </div>
 
   <h1>书架上有什么</h1>
-  <p class='sub'>读到哪儿都记着，下次接着翻。<br>自己导入 txt 的话，就在这儿直接看。</p>
+  <p class='sub'>读到哪儿都记着，下次接着翻。<br>看到要紧的一句，就插个书签。</p>
 
   <div id='contBox'></div>
 
@@ -82,7 +95,12 @@
     <div class='grid' id='grid'></div>
   </div>
 
-  <p class='foot'>进度只记在这台设备上。导入的 txt 也只放在本机，不上传。想两个人同步，等小屋接上后端就能一起看。</p>
+  <div class='marks'>
+    <h2>书签 <span id='mkCount'></span></h2>
+    <div id='mkList'></div>
+  </div>
+
+  <p class='foot'>进度和书签先记在这台设备上；导入的 txt 也只放在本机，不上传。等接上云端，两个人看到的会是同一份。</p>
 </div>
 
 <div class='sheet' id='sheet'>
@@ -115,6 +133,7 @@
   <div class='rd-foot'>
     <button id='rdPrev' type='button'>上一页</button>
     <span class='num' id='rdNum'>1 / 1</span>
+    <button id='rdMark' class='bm' type='button'>书签</button>
     <button id='rdNext' type='button'>下一页</button>
   </div>
 </div>
@@ -123,14 +142,18 @@
 (function () {
   'use strict';
   var KEY = 'room_books_v1';
+  var MKEY = 'room_book_marks_v1';
   var PER = 1000;
   var books = [], cur = null, page = 1, total = 1, txt = '';
+  var marks = [];
 
   var gridEl = document.getElementById('grid');
   var contEl = document.getElementById('contBox');
   var cntEl = document.getElementById('cntText');
   var sheet = document.getElementById('sheet');
   var reader = document.getElementById('reader');
+  var mkList = document.getElementById('mkList');
+  var mkCount = document.getElementById('mkCount');
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -140,9 +163,14 @@
   function load() {
     try { books = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { books = []; }
     if (Object.prototype.toString.call(books) !== '[object Array]') books = [];
+    try { marks = JSON.parse(localStorage.getItem(MKEY) || '[]') || []; } catch (e) { marks = []; }
+    if (Object.prototype.toString.call(marks) !== '[object Array]') marks = [];
   }
   function save() {
     try { localStorage.setItem(KEY, JSON.stringify(books)); } catch (e) { alert('存不下了，删几本旧书再试'); }
+  }
+  function saveMarks() {
+    try { localStorage.setItem(MKEY, JSON.stringify(marks)); } catch (e) {}
   }
   function txtKey(id) { return 'room_book_txt_' + id; }
   function getTxt(b) {
@@ -168,6 +196,24 @@
       "<div class='go' data-id='" + last.id + "'>接着读</div></div>";
   }
 
+  function renderMarks() {
+    mkCount.textContent = marks.length ? (marks.length + ' 个') : '';
+    if (!marks.length) {
+      mkList.innerHTML = "<div class='mkempty'>还没有书签。看到有意思的一句，在读的时候点一下“书签”。</div>";
+      return;
+    }
+    var h = '';
+    for (var i = marks.length - 1; i >= 0; i--) {
+      var m = marks[i];
+      h += "<div class='mk' data-id='" + m.id + "'><span class='bd'></span>" +
+        "<span class='mn'><span class='ti'>" + esc(m.title) + '</span>' +
+        (m.snip ? "<span class='sn'>" + esc(m.snip) + '</span>' : '') + '</span>' +
+        "<span class='pg'>第 " + (m.page || 1) + " 页</span>" +
+        "<span class='x' data-del='" + m.id + "'>×</span></div>";
+    }
+    mkList.innerHTML = h;
+  }
+
   function render() {
     cntEl.textContent = books.length ? (books.length + ' 本') : '';
     var h = '';
@@ -183,6 +229,7 @@
     h += "<button class='add' id='btnAdd'><b>＋</b>放一本书</button>";
     gridEl.innerHTML = h;
     renderCont();
+    renderMarks();
   }
 
   gridEl.addEventListener('click', function (e) {
@@ -208,25 +255,42 @@
     if (g) openBook(g.getAttribute('data-id'));
   });
 
+  mkList.addEventListener('click', function (e) {
+    var del = e.target.getAttribute && e.target.getAttribute('data-del');
+    if (del) {
+      if (!confirm('把这个书签抹掉？')) return;
+      marks = marks.filter(function (x) { return x.id !== del; });
+      saveMarks(); renderMarks();
+      return;
+    }
+    var el = e.target;
+    while (el && el !== mkList && !el.getAttribute('data-id')) el = el.parentNode;
+    if (!el || el === mkList) return;
+    var id = el.getAttribute('data-id');
+    for (var i = 0; i < marks.length; i++) {
+      if (marks[i].id === id) { openBook(marks[i].bookId, marks[i].page); break; }
+    }
+  });
+
   function findBook(id) {
     for (var i = 0; i < books.length; i++) if (books[i].id === id) return books[i];
     return null;
   }
 
-  function openBook(id) {
+  function openBook(id, atPage) {
     var b = findBook(id);
-    if (!b) return;
+    if (!b) { alert('这本书已经不在书架上了'); return; }
     if (b.kind === 'txt') {
       txt = getTxt(b);
       if (!txt) { alert('这本书的正文没存住，重新导入一次吧'); return; }
       cur = b;
       total = Math.max(1, Math.ceil(txt.length / PER));
-      page = Math.min(total, Math.max(1, b.prog || 1));
+      page = Math.min(total, Math.max(1, atPage || b.prog || 1));
       openReader();
       return;
     }
     if (b.url) window.open(b.url, '_blank');
-    var s = prompt('读到第几页了？（总共 ' + (b.tot || '?') + ' 页）', String(b.prog || 1));
+    var s = prompt('读到第几页了？（总共 ' + (b.tot || '?') + ' 页）', String(atPage || b.prog || 1));
     if (s === null) return;
     var n = parseInt(s, 10);
     if (!isNaN(n) && n > 0) { b.prog = n; b.at = Date.now(); save(); render(); }
@@ -247,7 +311,23 @@
   }
   document.getElementById('rdPrev').onclick = function () { if (page > 1) { page--; paint(); } };
   document.getElementById('rdNext').onclick = function () { if (page < total) { page++; paint(); } };
-  document.getElementById('rdClose').onclick = function () { reader.className = 'reader'; render(); };
+  document.getElementById('rdClose').onclick = function () {
+    if (cur && cur.kind === 'txt') { cur.prog = page; cur.at = Date.now(); save(); }
+    reader.className = 'reader';
+    render();
+  };
+
+  document.getElementById('rdMark').onclick = function () {
+    if (!cur) return;
+    var s = (page - 1) * PER;
+    var snip = String(txt.slice(s, s + 160)).replace(/\s+/g, ' ').replace(/^ | $/g, '');
+    marks.push({ id: 'm' + Date.now(), bookId: cur.id, title: cur.t, page: page, snip: snip.slice(0, 70), at: Date.now() });
+    saveMarks();
+    renderMarks();
+    this.textContent = '已插上';
+    var self = this;
+    setTimeout(function () { self.textContent = '书签'; }, 1200);
+  };
 
   function openSheet() {
     document.getElementById('fTitle').value = '';
