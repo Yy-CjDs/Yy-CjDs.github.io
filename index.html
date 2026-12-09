@@ -174,6 +174,7 @@
   }
   .ctl button:active{transform:scale(.93)}
   .ctl button.off{opacity:.42}
+  .ctl button.sun{opacity:.58;border-color:rgba(255,214,150,.34);color:#ffe7bd}
   .gate{
     position:fixed;inset:0;z-index:40;
     display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -342,17 +343,30 @@
   }
 
   /* ---------- 灯 ---------- */
-  // '' 跟随时间自动；'1' 强制开灯；'0' 强制熄灯
+  // '' 跟随时间自动；'1' 强制开灯；'0' 强制熄灯（白天一律不开灯）
   function lampForce() { try { return localStorage.getItem('room_lamp_force') || ''; } catch (e) { return ''; } }
   function setLamp(v) { try { localStorage.setItem('room_lamp_force', v); } catch (e) {} }
+  function naturalState() {
+    var m = nowMin();
+    var isDark = (m >= 23 * 60) || (m < riseMin - 35);
+    var isNight = (!isDark) && (m > setMin + 25);
+    return isDark ? 'dark' : (isNight ? 'night' : 'day');
+  }
   function lampIsOn() {
+    if (naturalState() === 'day') return true;
     var f = lampForce();
     if (f === '1') return true;
     if (f === '0') return false;
-    return !document.body.classList.contains('dark');
+    return lightState !== 'dark';
   }
   function paintLight() {
     if (!btnLight) return;
+    if (naturalState() === 'day') {
+      btnLight.textContent = '☀';
+      btnLight.className = 'sun';
+      btnLight.title = '白天不用开灯，天黑了会自动亮';
+      return;
+    }
     var on = lampIsOn();
     btnLight.textContent = on ? '☀' : '☾';
     btnLight.className = on ? '' : 'off';
@@ -360,6 +374,7 @@
   }
   if (btnLight) {
     btnLight.addEventListener('click', function () {
+      if (naturalState() === 'day') { toast('白天不用开灯，天黑了自动亮'); return; }
       if (lampIsOn()) { setLamp('0'); toast('灯关了，就着窗外的光'); }
       else { setLamp('1'); toast('灯打开，屋里暖起来'); }
       applyLight();
@@ -477,14 +492,13 @@
   }
   var lightState = '';
   function applyLight() {
-    var m = nowMin();
-    var isDark = (m >= 23 * 60) || (m < riseMin - 35);
-    var isNight = (!isDark) && (m > setMin + 25);
-    var st = isDark ? 'dark' : (isNight ? 'night' : 'day');
-    var f = lampForce();
-    if (f === '0') st = 'dark';
-    else if (f === '1') st = 'night';
-    if (st === lightState) return;
+    var st = naturalState();
+    if (st !== 'day') {
+      var f = lampForce();
+      if (f === '0') st = 'dark';
+      else if (f === '1') st = 'night';
+    }
+    if (st === lightState) { paintLight(); return; }
     lightState = st;
     document.body.classList.remove('night');
     document.body.classList.remove('dark');
