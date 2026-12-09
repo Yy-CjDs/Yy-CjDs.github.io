@@ -19,7 +19,6 @@
     background:url(room.jpg) center center/cover no-repeat;
     filter:blur(30px) brightness(.38) saturate(1.06);
     transform:scale(1.06);
-    transition:filter 1.4s ease;
   }
 
   .stage{
@@ -151,12 +150,10 @@
     font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600;
     font-size:19px;letter-spacing:.18em;color:#f7e8cb;
     text-shadow:0 2px 12px rgba(0,0,0,.5);
-    transition:color 1.4s ease;
   }
   .cap p{
     margin-top:7px;font-size:10.5px;letter-spacing:.26em;
     color:#b39a75;text-shadow:0 2px 10px rgba(0,0,0,.5);
-    transition:color 1.4s ease;
   }
 
   .toast{
@@ -297,10 +294,9 @@
     if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
   }
 
-  // 白天 / 夜里 / 熄灯：跟着呼和浩特的真实时间走
+  // 白天 / 夜里：跟着呼和浩特的真实时间走
   var LAT = 40.8424, LON = 111.7490, TZ = 'Asia/Shanghai';
   var riseMin = 7 * 60 + 40, setMin = 17 * 60 + 5;
-  var LIGHTS_OUT = 23 * 60;
 
   function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
   function hm2min(s) {
@@ -310,11 +306,10 @@
     var hm = p[1].split(':');
     return Number(hm[0]) * 60 + Number(hm[1]);
   }
-
   var lightState = 'day';
   function applyLight() {
     var m = nowMin();
-    var isDark = (m >= LIGHTS_OUT) || (m < riseMin - 35);
+    var isDark = (m >= 23 * 60) || (m < riseMin - 35);
     var isNight = (!isDark) && (m > setMin + 25);
     var st = isDark ? 'dark' : (isNight ? 'night' : 'day');
     if (st === lightState) return;
@@ -372,53 +367,13 @@
   }
 
   applyLight();
-  setInterval(applyLight, 30000);
+  setInterval(applyLight, 60000);
   loadWeather();
   setInterval(loadWeather, 600000);
 
-  // 收音机：铃儿响叮当
-  var audioCtx = null, musicOn = false, musicTimer = null;
-  var MELODY = [
-    [4,.32],[4,.32],[4,.64],[4,.32],[4,.32],[4,.64],
-    [4,.32],[7,.32],[0,.48],[2,.16],[4,.96],
-    [5,.32],[5,.32],[5,.32],[5,.32],[5,.32],[4,.32],[4,.32],[4,.16],[4,.16],
-    [4,.32],[2,.32],[2,.32],[4,.32],[7,.64],[0,.96]
-  ];
-  function noteFreq(semi) { return 440 * Math.pow(2, (semi - 9) / 12); }
-
-  function playMelody() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    var at = audioCtx.currentTime + 0.1;
-    var master = audioCtx.createGain();
-    master.gain.value = 0.12;
-    master.connect(audioCtx.destination);
-    for (var i = 0; i < MELODY.length; i++) {
-      var semi = MELODY[i][0], dur = MELODY[i][1];
-      var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.value = noteFreq(semi);
-      g.gain.setValueAtTime(0, at);
-      g.gain.linearRampToValueAtTime(0.9, at + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.001, at + dur * 0.92);
-      osc.connect(g); g.connect(master);
-      osc.start(at); osc.stop(at + dur);
-      at += dur;
-    }
-    var total = 0;
-    for (var k = 0; k < MELODY.length; k++) total += MELODY[k][1];
-    musicTimer = setTimeout(function () { if (musicOn) playMelody(); }, total * 1000 + 900);
-  }
-
-  function toggleMusic() {
-    musicOn = !musicOn;
-    if (musicOn) { playMelody(); toast('♪ 屋子里有音乐了'); }
-    else { clearTimeout(musicTimer); musicTimer = null; toast('安静下来了'); }
-  }
-
   function onAct(act) {
     if (act === 'window') { window.location.href = 'sky/'; return; }
-    if (act === 'music') { toggleMusic(); return; }
+    if (act === 'music') { window.location.href = 'music/'; return; }
     if (act === 'tree') { window.location.href = 'tree/'; return; }
     if (act === 'photos') { window.location.href = 'photos/'; return; }
     if (act === 'days') { window.location.href = 'days/'; return; }
