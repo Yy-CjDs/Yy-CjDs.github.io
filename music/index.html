@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1310">
+<title>沙发上的唱片机 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{min-height:100%}
+  body{background:#1a1310;color:#f6ecdc;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% -10%, rgba(255,180,100,.16), rgba(20,14,11,0) 60%),radial-gradient(ellipse at 80% 100%, rgba(120,90,180,.10), rgba(20,14,11,0) 55%)}
+  .wrap{position:relative;z-index:1;max-width:540px;margin:0 auto;padding:18px 16px 230px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .back{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;color:#c6b193;text-decoration:none;padding:7px 12px;border-radius:999px;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.12)}
+  .back:active{background:rgba(255,240,210,.12)}
+  .stamp{font-size:11px;color:#8d7a5f;letter-spacing:.14em}
+  h1{margin-top:22px;font-family:"Songti SC","SimSun",Georgia,serif;font-size:23px;font-weight:600;letter-spacing:.14em;color:#f9e9c9}
+  .sub{margin-top:8px;font-size:11.5px;line-height:1.7;color:#9a876d;letter-spacing:.06em}
+  .tabs{display:flex;gap:8px;margin:20px 0 12px}
+  .tab{flex:1;padding:10px 0;text-align:center;border-radius:12px;font-size:12.5px;color:#d3c1a3;cursor:pointer;background:rgba(255,240,210,.05);border:1px solid rgba(255,240,210,.10);transition:background .2s,border-color .2s,color .2s}
+  .tab.on{background:rgba(255,196,116,.16);border-color:rgba(255,196,116,.45);color:#ffe9c4}
+  .list{display:flex;flex-direction:column;gap:2px}
+  .row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:9px 10px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;cursor:pointer;transition:background .18s,box-shadow .18s}
+  .row:active{background:rgba(255,240,210,.07)}
+  .row.on{background:rgba(255,190,110,.13);box-shadow:inset 0 0 0 1px rgba(255,190,110,.34)}
+  .cover{width:46px;height:46px;border-radius:11px;flex:none;object-fit:cover;background:#2b201a;display:block;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+  .meta{flex:1;min-width:0;display:block}
+  .nm{display:block;font-size:14px;line-height:1.35;color:#f7ecd9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row.on .nm{color:#ffe3b5}
+  .ar{display:block;margin-top:3px;font-size:11.5px;color:#94805f;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .right{flex:none;display:flex;align-items:center;gap:7px}
+  .dur{font-size:11px;color:#7f6d55;font-variant-numeric:tabular-nums}
+  .dot{width:6px;height:6px;border-radius:50%;background:#ffc879;box-shadow:0 0 8px 2px rgba(255,200,121,.7);animation:pulse 1.1s ease-in-out infinite alternate}
+  @keyframes pulse{from{opacity:.35;transform:scale(.8)}to{opacity:1;transform:scale(1.1)}}
+  .sec{margin-top:30px}
+  .sec h2{font-family:"Songti SC","SimSun",Georgia,serif;font-size:15px;font-weight:600;letter-spacing:.12em;color:#e9d6b4}
+  .sec .hint{margin-top:6px;font-size:11px;color:#8a7861;line-height:1.7}
+  .recs{margin-top:12px;display:flex;flex-direction:column;gap:1px}
+  .rec{display:flex;align-items:baseline;gap:8px;padding:9px 10px;border-radius:11px;font-size:12.5px;line-height:1.6}
+  .rec:nth-child(odd){background:rgba(255,240,210,.035)}
+  .rec .who{flex:none;color:#ffcf8e;font-size:12px}
+  .rec .song{flex:1;min-width:0;color:#ddcbb0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rec .song em{font-style:normal;color:#8f7c62}
+  .rec .when{flex:none;font-size:10.5px;color:#7d6b53}
+  .empty{padding:16px 10px;font-size:12px;color:#7d6b53;line-height:1.8}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:linear-gradient(180deg,rgba(24,17,13,.72),rgba(17,12,9,.97));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid rgba(255,214,150,.16);padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+  .bar-inner{max-width:540px;margin:0 auto}
+  .bar-top{display:flex;align-items:center;gap:10px}
+  .bar .cover{width:42px;height:42px;border-radius:10px}
+  .bar .meta .nm{font-size:13px}
+  .bar .meta .ar{font-size:11px}
+  .who-chips{display:flex;gap:6px;flex:none}
+  .chip{padding:5px 11px;border-radius:999px;font-size:11.5px;cursor:pointer;background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.13);color:#c8b491}
+  .chip.on{background:rgba(255,196,116,.18);border-color:rgba(255,196,116,.5);color:#ffe6bf}
+  .nav{display:flex;gap:6px;flex:none}
+  .nav button{width:34px;height:34px;border-radius:50%;cursor:pointer;background:rgba(255,240,210,.06);border:1px solid rgba(255,240,210,.13);color:#e6d3b3;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center}
+  .nav button:active{background:rgba(255,240,210,.16)}
+  .frame-wrap{margin-top:9px;height:0;overflow:hidden;transition:height .3s ease;display:flex;justify-content:center}
+  .frame-wrap.on{height:82px}
+  .frame-wrap iframe{width:330px;height:82px;border:0;border-radius:10px;overflow:hidden;background:transparent}
+  .bar-note{margin-top:7px;font-size:10px;color:#7a6851;letter-spacing:.04em;display:flex;justify-content:space-between;gap:8px}
+  .bar-note a{color:#b99a6c;text-decoration:none;border-bottom:1px dotted rgba(185,154,108,.5)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="top">
+    <a class="back" href="../">‹ 回小屋</a>
+    <span class="stamp">沙发上的唱片机</span>
+  </div>
+
+  <h1>听点什么</h1>
+  <p class="sub">点一首就放，两个人一起听。<br>放过的歌会留在这下面，谁点的、什么时候点的，都在。</p>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="list" id="list"></div>
+
+  <div class="sec">
+    <h2>听歌记录</h2>
+    <p class="hint" id="recHint">还在等第一首歌</p>
+    <div class="recs" id="recs"></div>
+  </div>
+</div>
+
+<div class="bar">
+  <div class="bar-inner">
+    <div class="bar-top">
+      <img class="cover" id="bCover" alt="" src="data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='42'%3E%3Crect width='42' height='42' fill='%232b201a'/%3E%3C/svg%3E">
+      <div class="meta">
+        <div class="nm" id="bName">还没放歌</div>
+        <div class="ar" id="bArtist">下面挑一首</div>
+      </div>
+      <div class="who-chips" id="whoChips"></div>
+      <div class="nav">
+        <button id="prev" aria-label="上一首">‹</button>
+        <button id="next" aria-label="下一首">›</button>
+      </div>
+    </div>
+    <div class="frame-wrap" id="frameWrap">
+      <iframe id="player" title="播放器" allow="autoplay" scrolling="no"></iframe>
+    </div>
+    <div class="bar-note">
+      <span>网易云官方外链播放器</span>
+      <a id="outer" href="https://music.163.com/" target="_blank" rel="noopener">去网易云听完整版</a>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LIB = {"win":[{"id":"21233912","n":"All I Want for Christmas Is You","a":"Mariah Carey","c":"https://p2.music.126.net/SreLAQJFAWQEYJ9punGJgg==/109951167487739676.jpg?param=200y200","d":"4:02"},{"id":"1500079289","n":"Oh Santa!","a":"Mariah Carey / Ariana Grande / Jennifer Hudson","c":"https://p2.music.126.net/csFVEK1KDAWUY2vdnPJpLA==/109951165514926160.jpg?param=200y200","d":"3:21"},{"id":"28068783","n":"Christmas Day","a":"EXO","c":"https://p2.music.126.net/Glv3YRUt7wh2lc339Ykd-g==/18527870440277729.jpg?param=200y200","d":"3:46"},{"id":"1883313852","n":"Last Christmas","a":"Wham!","c":"https://p2.music.126.net/o86wxxnu75ndLl_CxFwMYQ==/109951166476892569.jpg?param=200y200","d":"4:29"},{"id":"3469201940","n":"Calico Christmas","a":"Lana Del Rey","c":"https://p2.music.126.net/rG47MmFSo8ci0ub2hmliPA==/109951174398345434.jpg?param=200y200","d":"4:18"},{"id":"21674719","n":"Christmas In My Heart","a":"Sarah Connor","c":"https://p2.music.126.net/s6SgnmQWIOWhhYpgk3xQfA==/109951169948309873.jpg?param=200y200","d":"4:48"},{"id":"28059507","n":"十二月的奇迹 (Miracles in December)","a":"EXO","c":"https://p2.music.126.net/Glv3YRUt7wh2lc339Ykd-g==/18527870440277729.jpg?param=200y200","d":"4:35"},{"id":"518896600","n":"Candy Cane Lane","a":"Sia","c":"https://p2.music.126.net/PuQ77wo1CR4zf8sCwC0QLQ==/18438809998071244.jpg?param=200y200","d":"3:32"},{"id":"1335036378","n":"Jingle Bell","a":"Anish Sharma","c":"https://p2.music.126.net/MpplARLvQwB2dXfjGqUCYw==/109951163741626612.jpg?param=200y200","d":"2:11"},{"id":"27984071","n":"Last Christmas","a":"Ariana Grande","c":"https://p2.music.126.net/57rYNm6DSeJrf_rxiX_Hhw==/109951169948353634.jpg?param=200y200","d":"3:24"}],"hot":[{"id":"287398","n":"我不难过","a":"孙燕姿","c":"https://p2.music.126.net/Pzxy6py26NgNmhJjYMf2RQ==/109951169724216323.jpg?param=200y200","d":"5:20"},{"id":"1973665667","n":"海屿你","a":"马也_Crabbit","c":"https://p1.music.126.net/RfguLkQJ8aMVkiIaxdy70Q==/109951170483263672.jpg?param=200y200","d":"4:56"},{"id":"1303464858","n":"于是","a":"郑润泽","c":"https://p1.music.126.net/PEGvmO3OqgGOkx4m9qxAJA==/109951163478499713.jpg?param=200y200","d":"3:53"},{"id":"2041026502","n":"愿与愁","a":"林俊杰","c":"https://p1.music.126.net/vtnI8JpimWnZSzkXdmIB3w==/109951168558210782.jpg?param=200y200","d":"3:52"},{"id":"3462903358","n":"成全","a":"江辰","c":"https://p1.music.126.net/KEyTobXu64eE_5XKe1Wtsw==/109951174306188045.jpg?param=200y200","d":"3:41"},{"id":"3342319503","n":"明知故犯","a":"Max李玄","c":"https://p2.music.126.net/H2DFRdwP2y5SuCAn-Tuikw==/109951172568091306.jpg?param=200y200","d":"2:46"},{"id":"2741144144","n":"99","a":"TizzyT","c":"https://p2.music.126.net/D-kiZM7mbHrqdB6X8Yoi8Q==/109951171947326885.jpg?param=200y200","d":"4:42"},{"id":"2163210456","n":"两 难","a":"加木","c":"https://p1.music.126.net/Qvenb5t_hL37b7hRfscjaw==/109951169686160429.jpg?param=200y200","d":"2:50"},{"id":"3469027121","n":"我不难过","a":"李荣浩","c":"https://p1.music.126.net/9Pon0leKB55fxFAnj5J86w==/109951174398121064.jpg?param=200y200","d":"4:58"},{"id":"2600493765","n":"恋人","a":"李荣浩","c":"https://p1.music.126.net/0bk3Iqe2OZGBH2Iuyx7RzA==/109951170045577565.jpg?param=200y200","d":"4:36"},{"id":"167691","n":"天龙八部之宿敌","a":"许嵩","c":"https://p2.music.126.net/Ezo6K3rPFowvnkDtxf-w6Q==/109951172321459335.jpg?param=200y200","d":"4:23"},{"id":"2755710644","n":"左转灯 (1000 Times +1)","a":"派伟俊 / mac ova seas","c":"https://p2.music.126.net/ODlrxB8b_86bDZTuCXGK1w==/109951172153456358.jpg?param=200y200","d":"3:17"},{"id":"1456890009","n":"罗生门（Follow）","a":"梨冻紧 / Wiz_H张子豪","c":"https://p1.music.126.net/yN1ke1xYMJ718FiHaDWtYQ==/109951165076380471.jpg?param=200y200","d":"4:04"},{"id":"3448039922","n":"茉茉","a":"Nzwin 黄跃成","c":"https://p1.music.126.net/x9H0NVxO5ha9wWCOvW1-eQ==/109951174106566868.jpg?param=200y200","d":"2:00"},{"id":"3463698206","n":"走你","a":"肖白_","c":"https://p2.music.126.net/YGPEyez_L2M7H8a-4juOZw==/109951174317589385.jpg?param=200y200","d":"3:24"},{"id":"3382908505","n":"玻璃","a":"Gareth.T","c":"https://p1.music.126.net/MSKoQP60up7v3y1P1d3JIQ==/109951173234747322.jpg?param=200y200","d":"3:05"},{"id":"1842728629","n":"如果呢","a":"郑润泽","c":"https://p2.music.126.net/-xMsNLpquZTmMZlIztTgHg==/109951165953469081.jpg?param=200y200","d":"4:18"},{"id":"1379918404","n":"time machine (feat. aren park)","a":"mj apanay / aren park","c":"https://p2.music.126.net/b15pmn1qj28nyam8DdcCHA==/109951167480966719.jpg?param=200y200","d":"3:46"},{"id":"287063","n":"我怀念的","a":"孙燕姿","c":"https://p2.music.126.net/wF25xzePLml5EGUWM2eInw==/109951173219336672.jpg?param=200y200","d":"4:49"},{"id":"3399839173","n":"甲乙丙丁 (你我怎么两清)","a":"李佳薇","c":"https://p2.music.126.net/H9iDvukTit_jx-fmhhvXUQ==/109951173482378749.jpg?param=200y200","d":"3:30"},{"id":"3333988321","n":"一半一半","a":"Top Barry / INDEcompany","c":"https://p2.music.126.net/EgbPD3CwVQojZ4OWse4YrA==/109951172511748152.jpg?param=200y200","d":"3:55"},{"id":"2652647276","n":"我好想你 (苏打绿版)","a":"苏打绿","c":"https://p2.music.126.net/uNLLdw0Pxd2NT4Q_aP2tUQ==/109951170216075185.jpg?param=200y200","d":"5:29"},{"id":"215382","n":"雨过后的风景","a":"Dizzy Dizzo (蔡诗芸)","c":"https://p2.music.126.net/6Y7tdO1ltV0khSYWLFHODQ==/109951173146696212.jpg?param=200y200","d":"4:03"},{"id":"3469221917","n":"10000小时","a":"TizzyT","c":"https://p2.music.126.net/xWO6dj4nFJ-87FtZ_B5-pA==/109951174397875073.jpg?param=200y200","d":"4:06"},{"id":"27867073","n":"연애의 조건 (LOVE OPTIONS)","a":"BESTie","c":"https://p1.music.126.net/qQzg5t51Hqbv_oiyNcGT9Q==/109951174317388290.jpg?param=200y200","d":"3:14"},{"id":"3463348970","n":"25°C","a":"万妮达Vinida Weng","c":"https://p2.music.126.net/k-KDP3flnuAwHJdsIIV-Vw==/109951174311873351.jpg?param=200y200","d":"3:07"},{"id":"1918576268","n":"红","a":"罗言","c":"https://p2.music.126.net/G-inyKjA-jO5MuOuV3g7Pg==/109951167027986653.jpg?param=200y200","d":"2:42"},{"id":"1851652156","n":"忘不掉的你","a":"h3R3","c":"https://p1.music.126.net/4BCskpY6Rmm-QReHnY8W6Q==/109951166071009318.jpg?param=200y200","d":"2:52"},{"id":"2729390570","n":"伞","a":"江辰","c":"https://p2.music.126.net/nl3_xgb3EkQ8E_PBPeKxSg==/109951172477768747.jpg?param=200y200","d":"3:29"},{"id":"1334270252","n":"谢谢一辈子","a":"成龙","c":"https://p2.music.126.net/zNPtqdQ2XSVApEYZJUgMeQ==/109951163736768613.jpg?param=200y200","d":"4:53"},{"id":"273114","n":"失眠","a":"Suki刘舒妤","c":"https://p2.music.126.net/-ruDNWFD1mMTGMNmNPzUIg==/109951173355316164.jpg?param=200y200","d":"3:31"},{"id":"2097443876","n":"碎碎念","a":"队长","c":"https://p2.music.126.net/RYIrCEYzgeAD85DJ0rgOQA==/109951169256300966.jpg?param=200y200","d":"2:13"},{"id":"3453304463","n":"降温","a":"Zzh","c":"https://p2.music.126.net/pbHcu5WSuWqOYOMdpkKaPg==/109951174163337450.jpg?param=200y200","d":"3:19"},{"id":"2701139855","n":"颜色","a":"Gareth.T","c":"https://p2.music.126.net/NBYS2W-x3p2IVNvHMcylMg==/109951170940524301.jpg?param=200y200","d":"3:31"}],"new":[{"id":"3462903358","n":"成全","a":"江辰","c":"https://p1.music.126.net/KEyTobXu64eE_5XKe1Wtsw==/109951174306188045.jpg?param=200y200","d":"3:41"},{"id":"3469027121","n":"我不难过","a":"李荣浩","c":"https://p1.music.126.net/9Pon0leKB55fxFAnj5J86w==/109951174398121064.jpg?param=200y200","d":"4:58"},{"id":"3469221917","n":"10000小时","a":"TizzyT","c":"https://p1.music.126.net/xWO6dj4nFJ-87FtZ_B5-pA==/109951174397875073.jpg?param=200y200","d":"4:06"},{"id":"3463348970","n":"25°C","a":"万妮达Vinida Weng","c":"https://p1.music.126.net/k-KDP3flnuAwHJdsIIV-Vw==/109951174311873351.jpg?param=200y200","d":"3:07"},{"id":"3460493895","n":"冬天又来临","a":"罗言","c":"https://p1.music.126.net/TnaPKtQVBg_kT3OOpxtH0Q==/109951174269909108.jpg?param=200y200","d":"2:49"},{"id":"3463698206","n":"走你","a":"肖白_","c":"https://p1.music.126.net/YGPEyez_L2M7H8a-4juOZw==/109951174317589385.jpg?param=200y200","d":"3:24"},{"id":"3465201773","n":"心动一半","a":"Gareth.T","c":"https://p1.music.126.net/UlJ-JVVBZAgTICKFaQMnXw==/109951174340876814.jpg?param=200y200","d":"3:53"},{"id":"3469151660","n":"好不容易 (live)","a":"毛不易 / 曾沛慈","c":"https://p1.music.126.net/8uWeDexuH0Ec6Xv4rFb3MA==/109951174397773561.jpg?param=200y200","d":"4:46"},{"id":"3461001565","n":"慌啥子嘛","a":"赵本山","c":"https://p1.music.126.net/UVHiS8ZOW0aGFKjmJXFDeQ==/109951174276161468.jpg?param=200y200","d":"3:10"},{"id":"3459498739","n":"小熊","a":"金志文","c":"https://p1.music.126.net/oVzAwLO_rt1dpg0PVJGeKg==/109951174257598135.jpg?param=200y200","d":"3:49"},{"id":"3460564497","n":"譬如我 (枕头下发霉的梦)","a":"洛天依Official / 姜洄","c":"https://p1.music.126.net/Ybu2XCDs-TqRq7Q9CB0gEA==/109951174300586244.jpg?param=200y200","d":"2:34"},{"id":"3463691189","n":"Pale Moonlight","a":"宋骏宇 / S1ent","c":"https://p1.music.126.net/PljGIWHoYG6wZmtlaeg0UQ==/109951174317525441.jpg?param=200y200","d":"2:17"},{"id":"3459859021","n":"Light the night","a":"小恐龙","c":"https://p1.music.126.net/hs4PgYqdz3CNIUe-Dn2FhA==/109951174261551299.jpg?param=200y200","d":"2:50"},{"id":"3461965046","n":"情绪河流","a":"金石","c":"https://p1.music.126.net/f-16sz1uOjtl3D94462Z3A==/109951174293938401.jpg?param=200y200","d":"2:27"},{"id":"3459354604","n":"Kiss My Soul (I want you kiss kiss)","a":"Viik潘唯奇","c":"https://p1.music.126.net/W_flOjzE2YRRHr-GDenpKQ==/109951174255247103.jpg?param=200y200","d":"2:18"},{"id":"3459350102","n":"MR.SAYLESS","a":"THOME / 黄格雷","c":"https://p1.music.126.net/RcX7rPxi9gtMbrAOR4hZlw==/109951174255162100.jpg?param=200y200","d":"2:54"},{"id":"3468651009","n":"燕子","a":"徐佳莹","c":"https://p1.music.126.net/vJEfAUNvznQsfRAWR10HXQ==/109951174391145268.jpg?param=200y200","d":"4:11"},{"id":"3462231603","n":"Call your name","a":"NCTM / SHSK / GuTs / SHaDow（影） / Vex","c":"https://p1.music.126.net/PMcHF1lgGuDO2Mopz-lQpQ==/109951174297379452.jpg?param=200y200","d":"2:39"}]};
+  var TABS = [
+    { key: 'hot', label: '现在很火' },
+    { key: 'new', label: '新歌' },
+    { key: 'win', label: '冬天和圣诞' }
+  ];
+
+  var TOPIC = 'yycjds-tingge-1209b';
+  var STORE_KEY = 'room_music_records_v1';
+  var WHO_KEY = 'room_music_who_v1';
+  var TAB_KEY = 'room_music_tab_v1';
+
+  var els = {
+    tabs: document.getElementById('tabs'),
+    list: document.getElementById('list'),
+    recs: document.getElementById('recs'),
+    recHint: document.getElementById('recHint'),
+    bCover: document.getElementById('bCover'),
+    bName: document.getElementById('bName'),
+    bArtist: document.getElementById('bArtist'),
+    whoChips: document.getElementById('whoChips'),
+    frameWrap: document.getElementById('frameWrap'),
+    frame: document.getElementById('player'),
+    outer: document.getElementById('outer'),
+    prev: document.getElementById('prev'),
+    next: document.getElementById('next')
+  };
+
+  var state = {
+    tab: (function () { try { return localStorage.getItem(TAB_KEY) || 'hot'; } catch (e) { return 'hot'; } })(),
+    who: (function () { try { return localStorage.getItem(WHO_KEY) || '我'; } catch (e) { return '我'; } })(),
+    songId: null,
+    records: []
+  };
+  if (!LIB[state.tab]) state.tab = 'hot';
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  function renderTabs() {
+    var html = '';
+    for (var i = 0; i < TABS.length; i++) {
+      html += '<div class="tab' + (TABS[i].key === state.tab ? ' on' : '') + '" data-k="' + TABS[i].key + '">' + TABS[i].label + '</div>';
+    }
+    els.tabs.innerHTML = html;
+  }
+
+  function renderList() {
+    var arr = LIB[state.tab] || [];
+    var html = '';
+    for (var i = 0; i < arr.length; i++) {
+      var t = arr[i];
+      var on = (t.id === state.songId);
+      html += '<button class="row' + (on ? ' on' : '') + '" data-i="' + i + '">' +
+        '<img class="cover" src="' + esc(t.c) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">' +
+        '<span class="meta"><span class="nm">' + esc(t.n) + '</span><span class="ar">' + esc(t.a) + '</span></span>' +
+        '<span class="right"><span class="dur">' + esc(t.d) + '</span>' + (on ? '<span class="dot"></span>' : '') + '</span>' +
+        '</button>';
+    }
+    els.list.innerHTML = html || '<p class="empty">这组暂时没歌。</p>';
+  }
+
+  function currentSong() {
+    var arr = LIB[state.tab] || [];
+    for (var i = 0; i < arr.length; i++) { if (arr[i].id === state.songId) return { song: arr[i], index: i }; }
+    return null;
+  }
+
+  function play(song, opt) {
+    state.songId = song.id;
+    els.bCover.src = song.c;
+    els.bName.textContent = song.n;
+    els.bArtist.textContent = song.a;
+    els.outer.href = 'https://music.163.com/song?id=' + song.id;
+    els.frameWrap.classList.add('on');
+    els.frame.src = 'https://music.163.com/outchain/player?type=2&id=' + song.id + '&auto=1&height=66';
+    renderList();
+    if (!opt || !opt.silent) record(song);
+  }
+
+  function step(d) {
+    var cur = currentSong();
+    var arr = LIB[state.tab] || [];
+    if (!arr.length) return;
+    var i = cur ? cur.index : -1;
+    var n = (i + d + arr.length) % arr.length;
+    if (i < 0) n = 0;
+    play(arr[n]);
+  }
+
+  function loadLocal() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return [];
+      var a = JSON.parse(raw);
+      return Object.prototype.toString.call(a) === '[object Array]' ? a : [];
+    } catch (e) { return []; }
+  }
+  function saveLocal() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state.records.slice(0, 200))); } catch (e) {}
+  }
+
+  function merge(list) {
+    var map = {};
+    var out = [];
+    for (var i = 0; i < state.records.length; i++) {
+      var r = state.records[i];
+      map[r.k] = 1; out.push(r);
+    }
+    for (var j = 0; j < list.length; j++) {
+      var x = list[j];
+      if (!x || !x.k) continue;
+      if (!map[x.k]) { map[x.k] = 1; out.push(x); }
+    }
+    out.sort(function (a, b) { return b.t - a.t; });
+    state.records = out.slice(0, 200);
+    saveLocal();
+    renderRecords();
+  }
+
+  function record(song) {
+    var now = Date.now();
+    var item = {
+      k: String(now) + '|' + song.id,
+      n: state.who,
+      s: song.n,
+      a: song.a,
+      t: now
+    };
+    merge([item]);
+    try {
+      fetch('https://ntfy.sh/' + TOPIC, {
+        method: 'POST',
+        body: JSON.stringify({ k: item.k, n: item.n, s: item.s, a: item.a, t: item.t })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function pullShared() {
+    try {
+      fetch('https://ntfy.sh/' + TOPIC + '/json?poll=1&since=all', { cache: 'no-store' })
+        .then(function (r) { return r.text(); })
+        .then(function (txt) {
+          if (!txt) return;
+          var lines = txt.split('\n');
+          var got = [];
+          for (var i = 0; i < lines.length; i++) {
+            var line = lines[i];
+            if (!line) continue;
+            var m;
+            try { m = JSON.parse(line); } catch (e) { continue; }
+            if (!m || m.event !== 'message' || !m.message) continue;
+            var p;
+            try { p = JSON.parse(m.message); } catch (e) { continue; }
+            if (!p || !p.s) continue;
+            got.push({
+              k: p.k || (String(p.t) + '|' + p.s),
+              n: p.n || '有人',
+              s: p.s,
+              a: p.a || '',
+              t: Number(p.t) || Number(m.time) * 1000
+            });
+          }
+          if (got.length) merge(got);
+        })
+        .catch(function () {});
+    } catch (e) {}
+  }
+
+  function timeText(t) {
+    var now = Date.now();
+    var diff = now - t;
+    if (diff < 60000) return '刚刚';
+    if (diff < 3600000) return Math.floor(diff / 60000) + ' 分钟前';
+    var d = new Date(t);
+    var hh = ('0' + d.getHours()).slice(-2);
+    var mm = ('0' + d.getMinutes()).slice(-2);
+    var sameDay = new Date().toDateString() === d.toDateString();
+    if (sameDay) return hh + ':' + mm;
+    var y = new Date(now - 86400000);
+    if (y.toDateString() === d.toDateString()) return '昨天 ' + hh + ':' + mm;
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + hh + ':' + mm;
+  }
+
+  function renderRecords() {
+    var arr = state.records;
+    if (!arr.length) {
+      els.recs.innerHTML = '<p class="empty">还没有记录。挑一首，这里就会留下一条。</p>';
+      els.recHint.textContent = '还在等第一首歌';
+      return;
+    }
+    var songs = {};
+    var n = 0;
+    for (var i = 0; i < arr.length; i++) {
+      if (!songs[arr[i].s]) { songs[arr[i].s] = 1; n++; }
+    }
+    els.recHint.textContent = '一共 ' + arr.length + ' 次，' + n + ' 首不同的歌';
+    var html = '';
+    var max = Math.min(arr.length, 40);
+    for (var j = 0; j < max; j++) {
+      var r = arr[j];
+      html += '<div class="rec"><span class="who">' + esc(r.n) + '</span>' +
+        '<span class="song">' + esc(r.s) + (r.a ? ' <em>' + esc(r.a) + '</em>' : '') + '</span>' +
+        '<span class="when">' + timeText(r.t) + '</span></div>';
+    }
+    els.recs.innerHTML = html;
+  }
+
+  function renderWho() {
+    var names = ['我', '你'];
+    var html = '';
+    for (var i = 0; i < names.length; i++) {
+      html += '<span class="chip' + (names[i] === state.who ? ' on' : '') + '" data-n="' + names[i] + '">' + names[i] + '</span>';
+    }
+    els.whoChips.innerHTML = html;
+  }
+
+  els.tabs.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.tab') : null;
+    if (!el) return;
+    state.tab = el.getAttribute('data-k');
+    try { localStorage.setItem(TAB_KEY, state.tab); } catch (err) {}
+    renderTabs(); renderList();
+  });
+
+  els.list.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.row') : null;
+    if (!el) return;
+    var i = Number(el.getAttribute('data-i'));
+    var song = (LIB[state.tab] || [])[i];
+    if (song) play(song);
+  });
+
+  els.whoChips.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('.chip') : null;
+    if (!el) return;
+    state.who = el.getAttribute('data-n');
+    try { localStorage.setItem(WHO_KEY, state.who); } catch (err) {}
+    renderWho();
+  });
+
+  els.prev.addEventListener('click', function () { step(-1); });
+  els.next.addEventListener('click', function () { step(1); });
+
+  renderTabs();
+  renderList();
+  renderWho();
+  state.records = loadLocal();
+  renderRecords();
+  pullShared();
+  setInterval(pullShared, 45000);
+  setInterval(function () { if (state.records.length) renderRecords(); }, 60000);
+
+})();
+</script>
+</body>
+</html>
