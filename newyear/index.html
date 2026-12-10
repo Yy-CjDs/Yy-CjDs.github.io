@@ -185,6 +185,21 @@
   /* 上升的金色尘 */
   var MOTES = [];
 
+  /* 心形点云：一半贴轮廓、一半填里面，带一点厚度便于旋转 */
+  var HEART = [];
+  for (var hi = 0; hi < N; hi++) {
+    var ht = Math.random() * Math.PI * 2;
+    var edge = (hi % 2 === 0);
+    var hr = edge ? (0.90 + Math.random() * 0.10) : (Math.sqrt(Math.random()) * 0.88);
+    var hx2 = 16 * Math.pow(Math.sin(ht), 3) * hr;
+    var hy2 = -(13 * Math.cos(ht) - 5 * Math.cos(2 * ht) - 2 * Math.cos(3 * ht) - Math.cos(4 * ht)) * hr;
+    HEART.push({
+      x: hx2 / 17,
+      y: (hy2 - 2.6 * hr) / 17,
+      z: (Math.random() - 0.5) * 0.40 * Math.sqrt(Math.max(0.08, 1 - hr * hr))
+    });
+  }
+
   var cx = 0, cy = 0, R = 0, ang = 0, T = 0;
   function placeEverything() {
     cx = W / 2;
@@ -467,41 +482,48 @@
 
   var inited = false;
   function drawOrb() {
+    var spin = ang * 1.5;
+    var cs = Math.cos(spin), sn = Math.sin(spin);
+    /* 心跳：两次快跳 + 慢慢回落 */
+    var bb = 0.5 + 0.5 * Math.sin(T * 0.0052);
+    var beat = 1 + 0.075 * Math.pow(bb, 9);
+    var S = R * 1.55 * beat;
+
     for (var i = 0; i < N; i++) {
       var p = P[i];
-      var u = (i / N) * 2 - 1;
-      var phi = Math.acos(u);
-      var theta = Math.PI * (1 + Math.sqrt(5)) * i;
-      var sx = Math.sin(phi) * Math.cos(theta + ang * 3);
-      var sy = Math.cos(phi);
-      var sz = Math.sin(phi) * Math.sin(theta + ang * 3);
-      var depth = (sz + 1) / 2;
-      var rr = R * (0.72 + 0.28 * depth);
-      p.tx = cx + sx * rr;
-      p.ty = cy + sy * rr * 0.96;
+      var h = HEART[i];
+      var rx = h.x * cs + h.z * sn;
+      var rz = -h.x * sn + h.z * cs;
+      var depth = (rz / 0.30 + 1) / 2;
+      if (depth < 0) depth = 0;
+      if (depth > 1) depth = 1;
+      var persp = 0.84 + 0.16 * depth;
+      p.tx = cx + rx * S * persp;
+      p.ty = cy + h.y * S * persp + rz * S * 0.16;
       if (!inited) { p.x = p.tx; p.y = p.ty; }
       p.vx += (p.tx - p.x) * 0.05;
       p.vy += (p.ty - p.y) * 0.05;
       p.vx *= 0.88; p.vy *= 0.88;
       p.x += p.vx; p.y += p.vy;
-      p.a = 0.16 + depth * 0.78;
-      p.kind = (i % 23 === 0) ? 'g' : ((i % 31 === 0) ? 'w' : (i % 3 === 0 ? 'p2' : 'p'));
+      p.a = 0.20 + depth * 0.78;
+      p.kind = (i % 23 === 0) ? 'g' : ((i % 41 === 0) ? 'k' : ((i % 31 === 0) ? 'w' : (i % 3 === 0 ? 'p2' : 'p')));
     }
     inited = true;
     drawParticles(1.0);
 
-    /* 金环：两道，错开倾斜 */
+    /* 金环：两道，绕着心转 */
     for (var r2 = 0; r2 < 2; r2++) {
-      var tilt = 0.52 + r2 * 0.16;
-      var rad = 1.62 + r2 * 0.16;
+      var tilt = r2 ? 0.54 : 0.30;
+      var rad = r2 ? 2.18 : 1.90;
+      var oy = (r2 ? -0.12 : 0.20) * S;
       for (var g = 0; g < RINGP.length; g++) {
         var o = RINGP[g];
         var a2 = o.a + ang * (2.0 - r2 * 0.5) + r2 * 1.7;
         var ex = Math.cos(a2) * R * rad;
-        var ey = Math.sin(a2) * R * tilt;
+        var ey = Math.sin(a2) * R * tilt + oy;
         var al = 0.18 + 0.55 * (0.5 + 0.5 * Math.sin(a2 * 2 + o.ph + T * 0.002));
-        ctx.globalAlpha = al * (r2 ? 0.28 : 0.5);
-        var sc = (r2 ? 7 : 9.5) * o.s;
+        ctx.globalAlpha = al * (r2 ? 0.24 : 0.5);
+        var sc = (r2 ? 6.5 : 9.5) * o.s;
         ctx.drawImage(SPR.g, cx + ex - sc / 2, cy + ey - sc / 2, sc, sc);
       }
     }
