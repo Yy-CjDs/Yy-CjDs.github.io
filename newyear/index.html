@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05040a">
+<title>跨年 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden;background:#05040a}
+  body{
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:#f4ead9;-webkit-font-smoothing:antialiased;
+  }
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+  .back{
+    position:fixed;left:18px;top:calc(16px + env(safe-area-inset-top,0px));z-index:6;
+    color:#9c8ea8;text-decoration:none;font-size:12px;letter-spacing:.16em;opacity:.6;
+    transition:opacity .3s,color .3s;
+  }
+  .back:active{opacity:1;color:#ffd88a}
+
+  /* 倒计时 */
+  .cd{
+    position:fixed;left:0;right:0;bottom:calc(74px + env(safe-area-inset-bottom,0px));
+    z-index:5;text-align:center;transition:opacity .8s ease,transform .8s ease;
+  }
+  .cd .lb{font-size:11px;letter-spacing:.34em;color:#8a7a92}
+  .cd .nums{margin-top:10px;display:flex;align-items:baseline;justify-content:center;gap:2px}
+  .cd .nums b{
+    font-family:Georgia,"Songti SC",serif;font-weight:400;font-size:26px;color:#ffe6c0;
+    min-width:34px;text-align:center;letter-spacing:.02em;
+    text-shadow:0 0 22px rgba(255,196,120,.4);
+  }
+  .cd .nums i{font-style:normal;font-size:10px;color:#7d6f86;margin:0 6px 0 2px;letter-spacing:.1em}
+  .cd.gone{opacity:0;transform:translateY(14px);pointer-events:none}
+
+  /* 提示 */
+  .tap{
+    position:fixed;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom,0px));z-index:5;
+    text-align:center;font-size:12px;letter-spacing:.3em;color:#cbb8a0;
+    opacity:.86;transition:opacity .5s ease;
+  }
+  .tap em{font-style:normal;animation:breathe 2.6s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:.45}50%{opacity:1}}
+  .tap.gone{opacity:0;pointer-events:none}
+
+  /* 3 2 1 */
+  .tick{
+    position:fixed;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;
+    pointer-events:none;
+  }
+  .tick span{
+    font-family:Georgia,"Songti SC",serif;font-size:clamp(80px,26vw,140px);color:#fff;
+    text-shadow:0 0 40px rgba(190,140,255,.85),0 0 90px rgba(255,190,110,.5);
+    opacity:0;transform:scale(.6);
+  }
+  .tick span.go{animation:tickIn .9s ease-out forwards}
+  @keyframes tickIn{
+    0%{opacity:0;transform:scale(.55)}
+    28%{opacity:1;transform:scale(1)}
+    70%{opacity:1;transform:scale(1.04)}
+    100%{opacity:0;transform:scale(1.5)}
+  }
+
+  /* 最后的小字 */
+  .sign{
+    position:fixed;left:0;right:0;bottom:calc(46px + env(safe-area-inset-bottom,0px));z-index:5;
+    text-align:center;font-size:11px;letter-spacing:.4em;color:rgba(214,188,150,.6);
+    opacity:0;transition:opacity 1.4s ease;
+  }
+  .sign.on{opacity:1}
+  .again{
+    position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;
+    transform:translateX(-50%);padding:7px 16px;border-radius:999px;cursor:pointer;
+    font-size:11px;letter-spacing:.2em;color:#cbb8a0;
+    background:rgba(255,214,150,.06);border:1px solid rgba(255,206,140,.2);
+    opacity:0;transition:opacity .6s ease;pointer-events:none;
+  }
+  .again.on{opacity:.85;pointer-events:auto}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<a class="back" href="../">← 回房间</a>
+
+<div class="cd" id="cd">
+  <div class="lb">离 2027 还有</div>
+  <div class="nums">
+    <b id="cdD">--</b><i>天</i>
+    <b id="cdH">--</b><i>时</i>
+    <b id="cdM">--</b><i>分</i>
+    <b id="cdS">--</b><i>秒</i>
+  </div>
+</div>
+
+<div class="tap" id="tap"><em>轻触一下，点亮这一刻</em></div>
+<div class="tick" id="tick"></div>
+<div class="sign" id="sign">To YY · 往后每次跨年，都想和你一起</div>
+<div class="again" id="again">再看一次</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var W = 0, H = 0, DPR = 1;
+  var DBG_STILL = location.search.indexOf('still=1') >= 0;
+
+  var TARGET = Date.UTC(2026, 11, 31, 16, 0, 0);   /* 2027-01-01 00:00 北京时间 */
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth || window.innerWidth;
+    H = cv.clientHeight || window.innerHeight;
+    cv.width = Math.round(W * DPR);
+    cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildSprites();
+    placeEverything();
+  }
+
+  /* ---------- 光点贴图：比 shadowBlur 快很多 ---------- */
+  var SPR = {};
+  function sprite(rgb) {
+    var s = 26, c = document.createElement('canvas');
+    c.width = c.height = s;
+    var x = c.getContext('2d');
+    var g = x.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, 'rgba(' + rgb + ',0.92)');
+    g.addColorStop(0.18, 'rgba(' + rgb + ',0.5)');
+    g.addColorStop(0.48, 'rgba(' + rgb + ',0.13)');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
+    x.fillStyle = g;
+    x.beginPath(); x.arc(s / 2, s / 2, s / 2, 0, Math.PI * 2); x.fill();
+    return c;
+  }
+  function buildSprites() {
+    SPR.p = sprite('172,116,255');       /* 紫 */
+    SPR.p2 = sprite('126,90,240');
+    SPR.g = sprite('255,206,132');       /* 金 */
+    SPR.w = sprite('255,246,232');       /* 白 */
+    SPR.k = sprite('255,152,190');       /* 一点点粉 */
+  }
+
+  /* ---------- 粒子 ---------- */
+  var N = 1300;
+  var P = [];
+  for (var i = 0; i < N; i++) {
+    P.push({
+      x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0,
+      s: 0.6 + Math.random() * 1.5,
+      kind: (i % 17 === 0) ? 'g' : ((i % 23 === 0) ? 'w' : 'p'),
+      sph: 0, ph: Math.random() * Math.PI * 2,
+      done: false
+    });
+  }
+  /* 球面上的均匀分布（斐波那契） */
+  var GOLD_N = 300;
+  var GOLD = [];
+  for (var i2 = 0; i2 < GOLD_N; i2++) {
+    GOLD.push({ a: (i2 / GOLD_N) * Math.PI * 2, r: 0.86 + Math.random() * 0.14, ph: Math.random() * 6.28, s: 0.5 + Math.random() * 1.2 });
+  }
+
+  var cx = 0, cy = 0, R = 0, ang = 0;
+  function placeEverything() {
+    cx = W / 2;
+    cy = H * 0.42;
+    R = Math.min(W, H) * 0.17;
+  }
+
+  /* ---------- 文字取样 ---------- */
+  function sampleText(str, fontPx, weight, step) {
+    var pad = Math.ceil(fontPx * 0.3);
+    var c = document.createElement('canvas');
+    var x = c.getContext('2d');
+    var font = (weight || 500) + ' ' + fontPx + 'px "PingFang SC","Microsoft YaHei",Georgia,serif';
+    x.font = font;
+    var w = Math.ceil(x.measureText(str).width) + pad * 2;
+    var h = Math.ceil(fontPx * 1.32) + pad * 2;
+    c.width = w; c.height = h;
+    x = c.getContext('2d');
+    x.font = font;
+    x.textBaseline = 'middle';
+    x.fillStyle = '#fff';
+    x.fillText(str, pad, h / 2);
+    var img;
+    try { img = x.getImageData(0, 0, w, h).data; } catch (e) { return { pts: [], w: w, h: h }; }
+    var pts = [];
+    for (var yy = 0; yy < h; yy += step) {
+      for (var xx = 0; xx < w; xx += step) {
+        if (img[(yy * w + xx) * 4 + 3] > 110) pts.push({ x: xx - w / 2 + (Math.random() - 0.5) * step * 0.7, y: yy - h / 2 + (Math.random() - 0.5) * step * 0.7 });
+      }
+    }
+    return { pts: pts, w: w, h: h };
+  }
+
+  function fitFont(str, maxW, base) {
+    var c = document.createElement('canvas').getContext('2d');
+    var size = base;
+    var font = '500 ' + size + 'px "PingFang SC","Microsoft YaHei",Georgia,serif';
+    c.font = font;
+    var w = c.measureText(str).width;
+    if (w > maxW) size = Math.floor(size * maxW / w);
+    return size;
+  }
+
+  /* ---------- 状态 ---------- */
+  var state = 'idle';       /* idle → count → form → final */
+  var t0 = 0, form = null, formIdx = -1, formAt = 0, morph = 0;
+
+  var LINES = [
+    { t: '2027', hold: 2100, big: true },
+    { t: '新年快乐', hold: 1900, big: true },
+    { t: '愿新的一年', hold: 1400, big: false },
+    { t: '我们一起发光', hold: 2600, big: false }
+  ];
+
+  function shuffleMap(len) {
+    var idx = [];
+    for (var i = 0; i < len; i++) idx.push(i);
+    for (var j = len - 1; j > 0; j--) {
+      var k = Math.floor(Math.random() * (j + 1));
+      var t = idx[j]; idx[j] = idx[k]; idx[k] = t;
+    }
+    return idx;
+  }
+
+  function setLine(n) {
+    var L = LINES[n];
+    if (!L) return;
+    var base = L.big ? Math.min(W * 0.20, H * 0.11) : Math.min(W * 0.115, H * 0.062);
+    var px = fitFont(L.t, W * 0.78, base);
+    var got = null, step = 2;
+    for (; step <= 7; step++) {
+      got = sampleText(L.t, px, L.big ? 500 : 400, step);
+      if (got.pts.length && got.pts.length <= N * 0.92) break;
+    }
+    var pts = got.pts;
+    if (!pts.length) { document.body.setAttribute('data-dbg', 'EMPTY pts px=' + px + ' w=' + got.w); return; }
+    if (DBG_STILL) document.body.setAttribute('data-dbg', 'pts=' + pts.length + ' step=' + step + ' px=' + Math.round(px) + ' w=' + got.w + ' h=' + got.h);
+    var map = shuffleMap(pts.length);
+    for (var i = 0; i < N; i++) {
+      var p = P[i];
+      var q = pts[map[i % pts.length]];
+      p.tx = cx + q.x + (Math.random() - 0.5) * 1.4;
+      p.ty = cy + q.y + (Math.random() - 0.5) * 1.4;
+    }
+  }
+
+  /* ---------- 烟花 ---------- */
+  var embers = [];
+  function boom(x, y, hue) {
+    var n = 44 + Math.floor(Math.random() * 26);
+    var col = hue || (Math.random() < 0.34 ? 'g' : (Math.random() < 0.5 ? 'k' : 'w'));
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var v = 1.4 + Math.random() * 3.4;
+      embers.push({
+        x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
+        life: 1, dec: 0.010 + Math.random() * 0.013,
+        s: 0.7 + Math.random() * 1.4, c: col
+      });
+    }
+  }
+  var boomTimer = 0;
+  function autoBoom(dt) {
+    boomTimer -= dt;
+    if (boomTimer > 0) return;
+    boomTimer = 480 + Math.random() * 520;
+    boom(W * (0.16 + Math.random() * 0.68), H * (0.12 + Math.random() * 0.34));
+  }
+
+  /* ---------- 主循环 ---------- */
+  var last = 0, time = 0;
+  function loop(ts) {
+    if (!last) last = ts;
+    var dt = Math.min(60, ts - last);
+    last = ts;
+    time += dt;
+    ang += dt * 0.00042;
+
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = (DBG_STILL ? 'rgba(5,4,10,1)' : 'rgba(5,4,10,0.22)');
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    if (state === 'idle' || state === 'count') {
+      drawOrb(time);
+    } else {
+      /* 文字：先把粒子喂到目标再统一画 */
+      for (var i = 0; i < N; i++) {
+        var p = P[i];
+        p.vx += (p.tx - p.x) * 0.055;
+        p.vy += (p.ty - p.y) * 0.055;
+        p.vx *= 0.90; p.vy *= 0.90;
+        p.x += p.vx; p.y += p.vy;
+      }
+      drawParticles(1.15);
+      if (state === 'final') {
+        autoBoom(dt);
+        drawEmbers(dt);
+      }
+      if (state === 'form') {
+        /* 文字之间的间隙抖一下，像一口气散开再聚 */
+        var L = LINES[formIdx];
+        if (L && time - formAt > L.hold) {
+          nextLine();
+        }
+      }
+    }
+
+    if (state === 'idle' || state === 'count') drawEmbers(dt);
+
+    ctx.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(loop);
+  }
+
+  var inited = false;
+  function drawOrb(t) {
+    for (var i = 0; i < N; i++) {
+      var p = P[i];
+      var u = (i / N) * 2 - 1;
+      var phi = Math.acos(u);
+      var theta = Math.PI * (1 + Math.sqrt(5)) * i;
+      var sx = Math.sin(phi) * Math.cos(theta + ang * 3);
+      var sy = Math.cos(phi);
+      var sz = Math.sin(phi) * Math.sin(theta + ang * 3);
+      var depth = (sz + 1) / 2;
+      var rr = R * (0.72 + 0.28 * depth);
+      p.tx = cx + sx * rr;
+      p.ty = cy + sy * rr * 0.96;
+      if (!inited) { p.x = p.tx; p.y = p.ty; }
+      p.vx += (p.tx - p.x) * 0.05;
+      p.vy += (p.ty - p.y) * 0.05;
+      p.vx *= 0.88; p.vy *= 0.88;
+      p.x += p.vx; p.y += p.vy;
+      p._a = 0.18 + depth * 0.72;
+    }
+    inited = true;
+    drawParticles(1.0);
+
+    /* 金色同心环 */
+    for (var g = 0; g < GOLD.length; g++) {
+      var o = GOLD[g];
+      var a2 = o.a + ang * 2.1;
+      var ex = Math.cos(a2) * R * 1.62;
+      var ey = Math.sin(a2) * R * 0.52;
+      var al = 0.16 + 0.5 * (0.5 + 0.5 * Math.sin(a2 * 2 + o.ph + time * 0.002));
+      ctx.globalAlpha = al * 0.5;
+      var sc = 9 * o.s;
+      ctx.drawImage(SPR.g, cx + ex - sc / 2, cy + ey - sc / 2, sc, sc);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawParticles(scale) {
+    for (var i = 0; i < N; i++) {
+      var p = P[i];
+      var sp = SPR[p.kind] || SPR.p;
+      var tw = 0.62 + 0.38 * Math.sin(p.ph + time * 0.004 + i * 0.7);
+      var a = (p._a === undefined ? 1 : p._a) * tw;
+      var sz = p.s * 5.8 * scale;
+      ctx.globalAlpha = Math.max(0, Math.min(0.62, a * 0.55));
+      ctx.drawImage(sp, p.x - sz / 2, p.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawEmbers(dt) {
+    for (var i = embers.length - 1; i >= 0; i--) {
+      var e = embers[i];
+      e.vy += 0.018 * (dt / 16.7);
+      e.vx *= 0.985; e.vy *= 0.985;
+      e.x += e.vx * (dt / 16.7);
+      e.y += e.vy * (dt / 16.7);
+      e.life -= e.dec * (dt / 16.7);
+      if (e.life <= 0) { embers.splice(i, 1); continue; }
+      var sp = SPR[e.c] || SPR.w;
+      var sz = e.s * 12 * e.life;
+      ctx.globalAlpha = Math.max(0, e.life) * 0.6;
+      ctx.drawImage(sp, e.x - sz / 2, e.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- 流程 ---------- */
+  function nextLine() {
+    formIdx++;
+    if (formIdx >= LINES.length) { goFinal(); return; }
+    formAt = time;
+    setLine(formIdx);
+  }
+
+  function goFinal() {
+    state = 'final';
+    formIdx = LINES.length;
+    document.getElementById('sign').className = 'sign on';
+    document.getElementById('again').className = 'again on';
+    for (var i = 0; i < 6; i++) {
+      boom(W * (0.2 + Math.random() * 0.6), H * (0.14 + Math.random() * 0.3));
+    }
+  }
+
+  function startCount() {
+    if (state !== 'idle') return;
+    state = 'count';
+    document.getElementById('cd').className = 'cd gone';
+    document.getElementById('tap').className = 'tap gone';
+    var tick = document.getElementById('tick');
+    var seq = ['3', '2', '1'];
+    var k = 0;
+    function step() {
+      if (k >= seq.length) {
+        tick.innerHTML = '';
+        beginForm();
+        return;
+      }
+      tick.innerHTML = '<span class="go">' + seq[k] + '</span>';
+      k++;
+      setTimeout(step, 780);
+    }
+    step();
+  }
+
+  function beginForm() {
+    state = 'form';
+    formIdx = -1;
+    /* 从球心炸开 */
+    for (var i = 0; i < N; i++) {
+      var p = P[i];
+      p.x = cx + (Math.random() - 0.5) * 10;
+      p.y = cy + (Math.random() - 0.5) * 10;
+      p.vx = (Math.random() - 0.5) * 16;
+      p.vy = (Math.random() - 0.5) * 16;
+      p._a = 1;
+    }
+    nextLine();
+  }
+
+  function reset() {
+    state = 'idle';
+    formIdx = -1;
+    embers.length = 0;
+    document.getElementById('sign').className = 'sign';
+    document.getElementById('again').className = 'again';
+    document.getElementById('tap').className = 'tap';
+    document.getElementById('cd').className = 'cd';
+    for (var i = 0; i < N; i++) { P[i]._a = undefined; }
+  }
+
+  /* ---------- 倒计时 ---------- */
+  function tickCd() {
+    var left = Math.max(0, TARGET - Date.now());
+    var s = Math.floor(left / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    document.getElementById('cdD').textContent = d;
+    document.getElementById('cdH').textContent = h < 10 ? '0' + h : h;
+    document.getElementById('cdM').textContent = m < 10 ? '0' + m : m;
+    document.getElementById('cdS').textContent = s < 10 ? '0' + s : s;
+    if (left <= 0 && state === 'idle') startCount();
+  }
+
+  /* ---------- 交互 ---------- */
+  document.body.addEventListener('click', function (e) {
+    if (e.target && e.target.className === 'back') return;
+    if (e.target && e.target.id === 'again') { reset(); return; }
+    if (state === 'idle') startCount();
+    else if (state === 'final') boom(e.clientX, e.clientY, 'g');
+  });
+
+  window.addEventListener('resize', function () { resize(); });
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 260); });
+
+  resize();
+  tickCd();
+  setInterval(tickCd, 1000);
+
+  /* 调试：?show=1 直接看粒子文字 */
+  if (location.search.indexOf('show=1') >= 0) {
+    setTimeout(function () {
+      document.getElementById('cd').className = 'cd gone';
+      document.getElementById('tap').className = 'tap gone';
+      beginForm();
+      if (DBG_STILL) {
+        var n = parseInt((location.search.match(/line=(\d)/) || [])[1] || '0', 10);
+        formIdx = n;
+        setLine(n);
+        formAt = time + 1e7;
+        /* 无头环境里 rAF 帧数不可靠，这里直接跑到稳定 */
+        for (var k = 0; k < 400; k++) {
+          for (var i = 0; i < N; i++) {
+            var p = P[i];
+            p.vx += (p.tx - p.x) * 0.055;
+            p.vy += (p.ty - p.y) * 0.055;
+            p.vx *= 0.90; p.vy *= 0.90;
+            p.x += p.vx; p.y += p.vy;
+          }
+        }
+      }
+    }, 300);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
