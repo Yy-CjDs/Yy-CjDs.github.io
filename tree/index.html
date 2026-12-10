@@ -10,6 +10,13 @@
   canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
   canvas.dragging{cursor:grabbing}
   .btn{position:fixed;top:16px;right:16px;display:flex;gap:8px;z-index:6}
+  .home{
+    position:fixed;left:16px;top:16px;z-index:6;display:inline-flex;align-items:center;
+    background:rgba(255,180,235,.07);border:1px solid rgba(255,170,230,.22);color:#f6d9f0;
+    font:13px/1 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;padding:8px 13px;border-radius:999px;
+    cursor:pointer;text-decoration:none;backdrop-filter:blur(6px);transition:.25s;letter-spacing:.04em
+  }
+  .home:hover{background:rgba(255,150,220,.18);border-color:rgba(255,150,220,.55);color:#fff}
   .btn button{
     background:rgba(255,180,235,.07);border:1px solid rgba(255,170,230,.22);color:#f6d9f0;
     font:13px/1 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;padding:8px 13px;border-radius:999px;
@@ -35,6 +42,7 @@
 </head>
 <body>
 <canvas id="cv"></canvas>
+<a class="home" href="../" onclick="event.stopPropagation()">← 回房间</a>
 <div class="btn">
   <button id="music">♪ 音乐</button>
   <button id="fs">⛶ 全屏</button>
