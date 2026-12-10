@@ -15,10 +15,8 @@
     color:#fbf3e4;
   }
   body::before{
-    content:'';position:fixed;inset:-60px;z-index:0;
-    background:url(room.jpg) center center/cover no-repeat;
-    filter:blur(30px) brightness(.38) saturate(1.06);
-    transform:scale(1.06);
+    content:'';position:fixed;inset:0;z-index:0;
+    background:linear-gradient(180deg,#241a12 0%,#1b1410 55%,#150f0b 100%);
   }
   .stage{
     position:relative;z-index:1;
@@ -39,14 +37,13 @@
     -webkit-user-drag:none;user-select:none;
     transition:filter .9s ease;
   }
-  body.night .room img{filter:brightness(.46) saturate(1.06) sepia(.18) hue-rotate(-6deg)}
+  body.night .room img{filter:brightness(.70) saturate(1.14) sepia(.24) hue-rotate(-10deg) contrast(1.03)}
   .nightmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity .9s ease;
     background:
-      radial-gradient(ellipse at 50% 30%, rgba(255,186,110,.20), rgba(30,14,4,0) 58%),
-      radial-gradient(ellipse at 50% 48%, rgba(255,170,90,.10), rgba(14,7,2,.52) 74%),
-      radial-gradient(circle at 50% 52%, rgba(0,0,0,0) 38%, rgba(8,4,2,.52) 100%);
+      radial-gradient(ellipse at 50% 34%, rgba(255,190,118,.20), rgba(0,0,0,0) 62%),
+      linear-gradient(180deg, rgba(48,26,10,.05) 0%, rgba(22,11,4,.13) 100%);
   }
   body.night .nightmask{opacity:1}
   .winmask{
@@ -56,8 +53,8 @@
   }
   body.night .winmask{opacity:1}
   body.dark .winmask{opacity:1}
-  body.night::before{filter:blur(30px) brightness(.26) saturate(.95)}
-  body.dark::before{filter:blur(30px) brightness(.13) saturate(.55)}
+  body.night::before{background:linear-gradient(180deg,#221708 0%,#1a1108 55%,#130c06 100%)}
+  body.dark::before{background:linear-gradient(180deg,#101625 0%,#0b101c 55%,#080b14 100%)}
   .lamps{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity 1.4s ease}
   body.night .lamps{opacity:1}
   .lamp{
@@ -74,12 +71,12 @@
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity 1.6s ease;
     background:
-      radial-gradient(ellipse at 52% 18%, rgba(160,196,255,.20), rgba(4,6,14,0) 54%),
-      radial-gradient(ellipse at 50% 62%, rgba(6,8,16,.58), rgba(3,4,9,.80) 80%);
+      radial-gradient(ellipse at 52% 16%, rgba(152,188,255,.18), rgba(0,0,0,0) 48%),
+      linear-gradient(180deg, rgba(8,12,26,.14) 0%, rgba(4,7,16,.28) 100%);
   }
   body.dark .darkmask{opacity:1}
-  body.dark .room img{filter:brightness(.30) saturate(.6) contrast(1.05)}
-  body.dark .nightmask{opacity:1}
+  body.dark .room img{filter:brightness(.58) saturate(.80) contrast(1.06) hue-rotate(5deg)}
+  body.dark .nightmask{opacity:0}
   body.dark .lamps{opacity:0}
   body.dark .spot b{background:rgba(18,14,12,.9)}
   body.dark .cap h1{color:#cdbfa6}
@@ -234,10 +231,10 @@
     <div class='nightmask'></div>
     <div class='winmask'></div>
     <div class='lamps'>
-      <div class='lamp' style='left:17%;top:27%;width:360px;height:360px;margin-left:-180px;margin-top:-180px;background:radial-gradient(circle,rgba(255,208,138,.72),rgba(255,168,78,.30) 42%,rgba(255,150,60,0) 70%)'></div>
-      <div class='lamp' style='left:68%;top:31%;width:320px;height:320px;margin-left:-160px;margin-top:-160px;background:radial-gradient(circle,rgba(255,202,130,.62),rgba(255,162,72,.26) 42%,rgba(255,150,60,0) 70%);animation-delay:-2.5s'></div>
-      <div class='lamp' style='left:10%;top:73%;width:330px;height:330px;margin-left:-165px;margin-top:-165px;background:radial-gradient(circle,rgba(255,212,146,.66),rgba(255,170,80,.26) 44%,rgba(255,150,60,0) 72%);animation-delay:-4s'></div>
-      <div class='lamp' style='left:46%;top:70%;width:210px;height:210px;margin-left:-105px;margin-top:-105px;background:radial-gradient(circle,rgba(255,218,158,.62),rgba(255,172,84,.22) 44%,rgba(255,150,60,0) 72%);animation-delay:-1.2s'></div>
+      <div class='lamp' style='left:17%;top:27%;width:300px;height:300px;margin-left:-150px;margin-top:-150px;background:radial-gradient(circle,rgba(255,206,136,.60),rgba(255,168,78,.26) 42%,rgba(255,150,60,0) 70%)'></div>
+      <div class='lamp' style='left:68%;top:31%;width:270px;height:270px;margin-left:-135px;margin-top:-135px;background:radial-gradient(circle,rgba(255,202,130,.52),rgba(255,162,72,.22) 42%,rgba(255,150,60,0) 70%);animation-delay:-2.5s'></div>
+      <div class='lamp' style='left:10%;top:73%;width:280px;height:280px;margin-left:-140px;margin-top:-140px;background:radial-gradient(circle,rgba(255,210,144,.54),rgba(255,170,80,.22) 44%,rgba(255,150,60,0) 72%);animation-delay:-4s'></div>
+      <div class='lamp' style='left:46%;top:70%;width:180px;height:180px;margin-left:-90px;margin-top:-90px;background:radial-gradient(circle,rgba(255,216,156,.50),rgba(255,172,84,.20) 44%,rgba(255,150,60,0) 72%);animation-delay:-1.2s'></div>
     </div>
     <div class='darkmask'></div>
 
