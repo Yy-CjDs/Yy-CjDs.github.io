@@ -119,6 +119,7 @@
     buildSprites();
     placeEverything();
     NEB = null;
+    relayout();
   }
 
   /* ---------- 光点贴图 ---------- */
@@ -182,6 +183,7 @@
   /* 背景星 */
   var STARS = [];
   var AURA_G = null;
+  var PLATE = null, PLATE_W = 0, PLATE_H = 0;
   /* 上升的金色尘 */
   var MOTES = [];
 
@@ -267,7 +269,24 @@
         }
       }
     }
-    return { pts: pts, w: w, h: h };
+    return { pts: pts, w: w, h: h, plate: makePlate(c, fontPx, w, h) };
+  }
+
+  /* 字形暗边：用取样用的同一张蒙版造一层贴着笔画的暗色分离带
+     —— 只在笔画外侧压暗、笔画里一点不动，字的亮度和颜色全保留 */
+  function makePlate(mask, fontPx, w, h) {
+    var c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    var x = c.getContext('2d');
+    x.shadowColor = 'rgba(4,3,8,1)';
+    x.shadowBlur = Math.max(5, fontPx * 0.075);
+    x.shadowOffsetX = 0;
+    x.shadowOffsetY = 0;
+    x.fillStyle = 'rgba(4,3,8,0.96)';
+    x.drawImage(mask, 0, 0, w, h);
+    x.globalCompositeOperation = 'destination-out';
+    x.drawImage(mask, 0, 0, w, h);
+    return c;
   }
 
   function fitFont(str, maxW, base) {
@@ -298,7 +317,7 @@
     return idx;
   }
 
-  function setLine(n) {
+  function setLine(n, quiet) {
     var L = LINES[n];
     if (!L) return;
     var base = L.big ? Math.min(W * 0.215, H * 0.122) : Math.min(W * 0.16, H * 0.085);
@@ -310,6 +329,9 @@
     }
     var pts = got.pts;
     if (!pts.length) { document.body.setAttribute('data-dbg', 'EMPTY px=' + px); return; }
+    PLATE = got.plate || null;
+    PLATE_W = got.w;
+    PLATE_H = got.h;
     if (DBG_STILL) document.body.setAttribute('data-dbg', 'pts=' + pts.length + ' step=' + step + ' px=' + Math.round(px) + ' w=' + got.w + ' h=' + got.h);
 
     var map = shuffleMap(pts.length);
@@ -328,7 +350,19 @@
       else p.kind = 'g';
       p.a = 1;
     }
-    shock(cx, cy, 26, L.big ? 1 : 0.7);
+    if (!quiet) shock(cx, cy, 26, L.big ? 1 : 0.7);
+  }
+
+  /* 视口变化后重排当前文字：否则画面中心变了、字还在旧位置，暗边会错位 */
+  function relayout() {
+    if (state !== 'form' && state !== 'final') return;
+    var idx = (state === 'final') ? LINES.length - 1 : formIdx;
+    if (idx < 0 || !LINES[idx]) return;
+    setLine(idx, true);
+    for (var i = 0; i < N; i++) {
+      var p = P[i];
+      p.x = p.tx; p.y = p.ty; p.vx = 0; p.vy = 0;
+    }
   }
 
   /* ---------- 冲击波 ---------- */
@@ -531,12 +565,22 @@
   }
 
   function drawParticles(scale) {
+    var inText = (state === 'form' || state === 'final');
     /* 一整片柔光底，让字像在发光（渐变对象预先建好，每帧只填一次矩形） */
-    if (state === 'form' || state === 'final') {
+    if (inText) {
+      ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = 0.62 + 0.14 * Math.sin(T * 0.0016);
       ctx.fillStyle = AURA_G;
       var ar = Math.max(W, H) * 0.62;
       ctx.fillRect(cx - ar, cy - ar, ar * 2, ar * 2);
+      /* 笔画外侧的暗色分离带：把字从光晕里“剥”出来，亮度不变 */
+      if (PLATE) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 0.9;
+        ctx.drawImage(PLATE, cx - PLATE_W / 2, cy - PLATE_H / 2, PLATE_W, PLATE_H);
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalCompositeOperation = 'lighter';
     }
 
     /* 扫过字面的高光带 */
@@ -549,21 +593,21 @@
       var sp = SPR[p.kind] || SPR.p;
       var tw = 0.6 + 0.4 * Math.sin(p.ph + T * 0.0045 + i * 0.7);
       var a = (p.a === undefined ? 1 : p.a) * tw * p.tw;
-      var sz = p.s * 5.6 * scale;
+      var sz = p.s * (inText ? 4.4 : 5.6) * scale;
 
-      /* 柔光层：让字有膨胀的辉光 */
+      /* 柔光层：让字有膨胀的辉光（成字时收窄，免得笔画糊在一起） */
       if (p.halo) {
-        var hs = sz * 6.2;
-        ctx.globalAlpha = Math.max(0, Math.min(0.16, a * 0.14));
+        var hs = sz * (inText ? 3.4 : 6.2);
+        ctx.globalAlpha = Math.max(0, Math.min(0.16, a * (inText ? 0.06 : 0.14)));
         ctx.drawImage(SPR[HALO[p.kind] || 'P'], p.x - hs / 2, p.y - hs / 2, hs, hs);
       }
 
       var boost = 0;
-      if (state === 'form' || state === 'final') {
+      if (inText) {
         var dd = Math.abs(p.x - swx) / swW;
         if (dd < 1) boost = (1 - dd) * 0.55;
       }
-      ctx.globalAlpha = Math.max(0, Math.min(0.78, a * (0.56 + boost)));
+      ctx.globalAlpha = Math.max(0, Math.min(inText ? 0.95 : 0.78, a * ((inText ? 0.72 : 0.56) + boost)));
       var s2 = sz * (1 + boost * 0.5);
       ctx.drawImage(sp, p.x - s2 / 2, p.y - s2 / 2, s2, s2);
     }
