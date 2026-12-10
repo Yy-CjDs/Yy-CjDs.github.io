@@ -10,13 +10,14 @@ window.SPOTS = [
   { a: 'books',   n: '床边的书架', l: 74,   t: 13,   w: 14,   h: 37   },
   { a: 'music',   n: '窝在沙发听歌', l: 63.9, t: 57.5, w: 35.6, h: 30.8 },
   { a: 'days',    n: '一起的日子', l: 41.7, t: 63.1, w: 23,   h: 18.2 },
-  { a: 'menu',    n: '坐下点菜',   l: 29.3, t: 67.2, w: 12.2, h: 14.3 }
+  { a: 'menu',    n: '坐下点菜',   l: 29.3, t: 67.2, w: 12.2, h: 14.3 },
+  { a: 'clock',   n: '跨年',       l: 17.0, t: 34.2, w: 6.0,  h: 5.0  }
 ];
 
 /* 主页 onAct 里没有的动作，在这里补上跳转，加新入口只改上面数组和这张表 */
 (function () {
   'use strict';
-  var EXTRA = { menu: 'menu/' };
+  var EXTRA = { menu: 'menu/', clock: 'newyear/' };
   document.addEventListener('click', function (e) {
     var el = e.target;
     while (el && el !== document) {
