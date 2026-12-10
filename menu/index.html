@@ -313,6 +313,20 @@
     });
   }
 
+  /* 手指点到的是菜牌里的 emoji、菜名或小字，都要算点到整张卡：
+     从被点的那一层往上找带某个属性的元素 */
+  function upTo(el, attr) {
+    var guard = 0;
+    while (el && el !== document && guard++ < 12) {
+      if (el.getAttribute) {
+        var v = el.getAttribute(attr);
+        if (v !== null && v !== undefined && v !== '') return { el: el, v: v };
+      }
+      el = el.parentNode;
+    }
+    return null;
+  }
+
   /* ---------- 身份 ---------- */
   var WHO_KEY = 'room_who';
   function whoNow() {
@@ -366,9 +380,9 @@
   function savePick() { S.set('menu_pick', pick); }
 
   pickEl.addEventListener('click', function (e) {
-    var i = e.target.getAttribute && e.target.getAttribute('data-del');
-    if (i === null || i === undefined) return;
-    pick.splice(Number(i), 1);
+    var hit = upTo(e.target, 'data-del');
+    if (!hit) return;
+    pick.splice(Number(hit.v), 1);
     savePick();
     renderPick();
     paintDishState();
@@ -433,28 +447,34 @@
   }
 
   tabsEl.addEventListener('click', function (e) {
-    var k = e.target.getAttribute && e.target.getAttribute('data-cat');
-    if (!k) return;
-    curCat = k;
+    var hit = upTo(e.target, 'data-cat');
+    if (!hit) return;
+    curCat = hit.v;
     renderTabs();
     renderGrid();
   });
 
   gridEl.addEventListener('click', function (e) {
-    var n = e.target.getAttribute && e.target.getAttribute('data-n');
-    if (!n) return;
+    var hit = upTo(e.target, 'data-n');
+    if (!hit) return;
+    var n = hit.v;
     for (var i = 0; i < DISHES.length; i++) {
       if (DISHES[i].n === n) { addDish(DISHES[i]); return; }
     }
+    addDish({ n: n, e: '🍽' });
   });
 
   /* ---------- 自定义 ---------- */
-  document.getElementById('btnAdd').addEventListener('click', function () {
+  function addCustom() {
     var el = document.getElementById('custom');
     var v = (el.value || '').replace(/^\s+|\s+$/g, '');
     if (!v) { el.focus(); return; }
     addDish({ n: v.slice(0, 14), e: '🍽', d: '自己写的' });
     el.value = '';
+  }
+  document.getElementById('btnAdd').addEventListener('click', addCustom);
+  document.getElementById('custom').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); addCustom(); }
   });
 
   /* ---------- 今日推荐 ---------- */
@@ -482,8 +502,9 @@
     recEl.innerHTML = h;
   }
   recEl.addEventListener('click', function (e) {
-    var n = e.target.getAttribute && e.target.getAttribute('data-rec');
-    if (!n) return;
+    var hit = upTo(e.target, 'data-rec');
+    if (!hit) return;
+    var n = hit.v;
     for (var i = 0; i < DISHES.length; i++) {
       if (DISHES[i].n === n) { addDish(DISHES[i]); return; }
     }
