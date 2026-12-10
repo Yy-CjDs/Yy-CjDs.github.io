@@ -107,8 +107,8 @@
   var PALE = '#ffe6fb', MIDP = '#ff9bdf', DEEP = '#e862c6';
 
   var tiny = (W < 640);
-  var N_TREE = tiny ? 3600 : 5000;
-  var N_SPARK = tiny ? 340 : 460;
+  var N_TREE = tiny ? 4800 : 7200;
+  var N_SPARK = tiny ? 440 : 640;
 
   var pts = [];      // 树体粒子
   var rib = [];      // 丝带
@@ -140,7 +140,7 @@
 
     // 每层裙边：边缘更亮，形成清晰的树枝轮廓
     for (i = 0; i < TIERS; i++) {
-      for (var fk = 0; fk < (tiny ? 60 : 92); fk++) {
+      for (var fk = 0; fk < (tiny ? 78 : 112); fk++) {
         var tt = i / TIERS + 0.012;
         var fa = Math.random() * Math.PI * 2;
         var fr2 = radiusAt(tt) * (1.12 + 0.06 * Math.random());
@@ -380,13 +380,13 @@
     for (var j = 1; j < path.length; j++) ctx.lineTo(path[j].x, path[j].y);
 
     // 三层描边：宽晕 → 中晕 → 亮芯
-    ctx.strokeStyle = 'rgba(255,90,205,.06)';
+    ctx.strokeStyle = 'rgba(255,118,212,.13)';
     ctx.lineWidth = 15 * unit;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,130,220,.11)';
+    ctx.strokeStyle = 'rgba(255,158,232,.26)';
     ctx.lineWidth = 6.5 * unit;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,214,242,.50)';
+    ctx.strokeStyle = 'rgba(255,232,250,.86)';
     ctx.lineWidth = 2.1 * unit;
     ctx.stroke();
 
@@ -417,7 +417,7 @@
     var pop = 1 - Math.pow(1 - k, 3);
     var over = 1 + 0.10 * Math.sin(Math.min(1, k) * Math.PI);
     var q0 = project(0, H_TREE / 2 + 56, 0, cy, sy, cp, sp);
-    var R = 60 * q0.s * cam.zoom * (0.5 + 0.5 * pop) * over;
+    var R = 42 * q0.s * cam.zoom * (0.5 + 0.5 * pop) * over;
     var pulse = 0.86 + 0.14 * Math.sin(t * 2.2);
 
     ctx.globalCompositeOperation = 'lighter';
@@ -505,7 +505,7 @@
   }
 
   /* ================= 文字 ================= */
-  var LINES = ['TO：亲爱的你', '圣诞快乐！', '但愿这个冬天，爱与好运同在', '在无法预料的未来里，我们平安就好', '记眉目舒展，顺问冬安'];
+  var LINES = ['To YY', '圣诞快乐！', '但愿这个冬天，爱与好运同在', '在无法预料的未来里，我们平安就好', '记眉目舒展，顺问冬安'];
 
   function drawText(e, t) {
     if (e < T_TEXT) return;
