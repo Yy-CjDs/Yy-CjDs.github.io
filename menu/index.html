@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>点菜 · 我们的小屋</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{min-height:100%}
+  body{
+    background:radial-gradient(120% 90% at 50% 0%,#1b1210 0%,#0d0908 55%,#070505 100%);
+    color:#e8ddd2;min-height:100vh;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding:0 20px 90px;
+  }
+  .back{display:inline-block;margin:26px 0 0;color:#c9b6a4;text-decoration:none;font-size:13px;letter-spacing:.1em;opacity:.72;transition:.3s}
+  .back:hover{opacity:1;color:#ffd88a}
+  .wrap{max-width:660px;margin:0 auto}
+
+  .head{margin-top:44px;text-align:center}
+  .head h1{
+    font-family:"Songti SC","SimSun",Georgia,serif;font-weight:600;
+    font-size:clamp(26px,7.6vw,36px);letter-spacing:.2em;color:#fbeed6;
+    text-shadow:0 8px 30px rgba(255,180,90,.16);
+  }
+  .head p{margin-top:12px;font-size:11.5px;letter-spacing:.24em;color:#8d7b64}
+  .who{
+    display:inline-flex;align-items:center;gap:8px;margin-top:18px;cursor:pointer;
+    padding:7px 14px;border-radius:999px;font-size:11.5px;letter-spacing:.1em;
+    color:#e6cfa8;background:rgba(255,214,150,.07);border:1px solid rgba(255,206,140,.2);
+  }
+  .who b{color:#ffd88a;font-weight:600}
+
+  .sec{margin-top:38px}
+  .sec h2{
+    font-family:"Songti SC","SimSun",serif;font-size:14px;font-weight:600;
+    letter-spacing:.16em;color:#ecd9b7;display:flex;align-items:center;justify-content:space-between;
+  }
+  .sec h2 span{font-family:inherit;font-size:11px;letter-spacing:.06em;color:#7d6d5b;font-weight:400}
+  .sec .hint{margin-top:7px;font-size:11px;letter-spacing:.08em;color:#7d6d5b}
+
+  .pick{
+    margin-top:12px;padding:6px 14px 12px;border-radius:14px;
+    background:rgba(255,240,210,.045);border:1px solid rgba(255,240,210,.09);
+  }
+  .pick .empty{padding:16px 0;text-align:center;font-size:12px;color:#7d6d5b;letter-spacing:.08em}
+  .item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,206,140,.08)}
+  .item:last-of-type{border-bottom:0}
+  .item .em{font-size:17px;line-height:1}
+  .item .nm{flex:1;font-size:13.5px;letter-spacing:.05em;color:#f6e8cf}
+  .item .by{flex:none;font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:999px;color:#c9a76f;background:rgba(255,196,116,.1);border:1px solid rgba(255,196,116,.22)}
+  .item .del{flex:none;border:0;background:none;color:#6f6049;font-size:16px;line-height:1;cursor:pointer;padding:0 2px}
+
+  .actions{margin-top:12px;display:flex;gap:9px}
+  .actions button{
+    flex:1;padding:12px 10px;border-radius:12px;cursor:pointer;font-size:12.5px;letter-spacing:.12em;
+    color:#ffe9c4;background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);
+  }
+  .actions button.ghost{background:rgba(255,240,210,.04);border-color:rgba(255,240,210,.14);color:#b9a68d;flex:0 0 96px}
+
+  .rec{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+  .rec button{
+    padding:9px 13px;border-radius:999px;cursor:pointer;font-size:12.5px;letter-spacing:.04em;
+    color:#f2e4cc;background:rgba(255,214,150,.07);border:1px dashed rgba(255,206,140,.3);
+  }
+  .rec button:active{background:rgba(255,214,150,.16)}
+
+  .tabs{margin-top:14px;display:flex;gap:7px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+  .tabs button{
+    flex:none;padding:8px 15px;border-radius:999px;cursor:pointer;font-size:12.5px;letter-spacing:.1em;
+    color:#a4917a;background:rgba(255,240,210,.035);border:1px solid rgba(255,240,210,.1);
+  }
+  .tabs button.on{color:#241505;background:linear-gradient(180deg,#ffe3ac,#f0b666);border-color:transparent;font-weight:600}
+
+  .grid{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  @media (min-width:560px){ .grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  .dish{
+    text-align:left;padding:13px 13px 14px;border-radius:13px;cursor:pointer;
+    background:rgba(255,240,210,.045);border:1px solid rgba(255,240,210,.09);
+    transition:transform .15s,background .2s,border-color .2s;
+  }
+  .dish:active{transform:scale(.97)}
+  .dish.on{background:rgba(255,196,116,.14);border-color:rgba(255,196,116,.45)}
+  .dish .e{font-size:19px;line-height:1}
+  .dish .n{margin-top:8px;font-size:13px;letter-spacing:.04em;color:#f6e8cf}
+  .dish .d{margin-top:5px;font-size:10.5px;line-height:1.6;color:#8b7a63}
+
+  .addbox{margin-top:14px;display:flex;gap:8px}
+  .addbox input{
+    flex:1;min-width:0;padding:11px 13px;border-radius:11px;font-size:12.5px;
+    color:#f4e9d8;background:rgba(255,240,210,.05);
+    border:1px solid rgba(255,240,210,.13);outline:none;-webkit-appearance:none;
+  }
+  .addbox input:focus{border-color:rgba(255,196,116,.42)}
+  .addbox button{
+    flex:0 0 auto;padding:0 16px;border-radius:11px;cursor:pointer;font-size:12.5px;letter-spacing:.1em;
+    color:#ffe9c4;background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);
+  }
+
+  .hist{margin-top:10px}
+  .hrow{display:flex;align-items:baseline;gap:10px;padding:11px 2px;border-bottom:1px solid rgba(255,206,140,.08);font-size:12px;color:#a89684}
+  .hrow b{flex:none;font-family:Georgia,serif;font-size:11.5px;color:#c9a76f;font-weight:400}
+  .hrow span{flex:1;line-height:1.7;letter-spacing:.02em}
+
+  .tip{margin-top:24px;font-size:10.5px;line-height:1.9;color:#6f5f4b;letter-spacing:.05em}
+
+  .toast{
+    position:fixed;left:50%;bottom:8%;transform:translate(-50%,10px);opacity:0;
+    transition:opacity .3s,transform .3s;pointer-events:none;z-index:9;
+    padding:10px 18px;border-radius:999px;font-size:12.5px;letter-spacing:.06em;
+    color:#fdf3de;background:rgba(36,25,16,.92);border:1px solid rgba(255,240,214,.18);
+    box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:82vw;text-align:center;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../">← 回到房间</a>
+
+  <div class="head">
+    <h1>点 菜</h1>
+    <p>今天想吃点什么</p>
+    <div class="who" id="who">我是 <b id="whoName">YY</b>，点一下换个身份</div>
+  </div>
+
+  <div class="sec">
+    <h2>今天的菜单 <span id="pickCount">0 道</span></h2>
+    <div class="pick" id="pick"><div class="empty">还没点，下面挑几道</div></div>
+    <div class="actions">
+      <button id="btnDone" type="button">就这么吃，记下来</button>
+      <button id="btnClear" class="ghost" type="button">清空</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>今天适合吃 <span>每天换一批</span></h2>
+    <div class="rec" id="rec"></div>
+  </div>
+
+  <div class="sec">
+    <h2>菜 牌 <span>点一下加进菜单</span></h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="grid"></div>
+    <div class="addbox">
+      <input id="custom" type="text" maxlength="14" placeholder="想吃点别的？写菜名">
+      <button id="btnAdd" type="button">加上</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <h2>吃过的 <span id="histNote"></span></h2>
+    <div class="hist" id="hist"></div>
+  </div>
+
+  <p class="tip">菜牌是固定的，清单两个人共用：在谁的手机上点，另一边刷新就能看见是谁点的。点过的单子留在“吃过的”里。</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="../store.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = window.RoomStore;
+
+  /* ---------- 菜牌 ---------- */
+  var CATS = [
+    { k: 'b', n: '早饭' },
+    { k: 'h', n: '家常菜' },
+    { k: 'm', n: '面饭锅' },
+    { k: 's', n: '汤粥' },
+    { k: 'd', n: '甜点' }
+  ];
+  var DISHES = [
+    { c: 'b', e: '🥣', n: '小米粥', d: '熬得稠一点，配咸菜' },
+    { c: 'b', e: '🥛', n: '豆浆油条', d: '早上七点的那一口' },
+    { c: 'b', e: '🍞', n: '煎蛋吐司', d: '蛋黄要流心的' },
+    { c: 'b', e: '🥟', n: '小笼包', d: '一屉六个，蘸醋' },
+    { c: 'b', e: '🥞', n: '手抓饼', d: '加蛋加生菜' },
+    { c: 'b', e: '🍲', n: '小馄饨', d: '汤里撒点葱花' },
+
+    { c: 'h', e: '🍅', n: '番茄炒蛋', d: '糖多放半勺' },
+    { c: 'h', e: '🍗', n: '可乐鸡翅', d: '收汁要亮' },
+    { c: 'h', e: '🍖', n: '红烧肉', d: '肥瘦相间那种' },
+    { c: 'h', e: '🌶', n: '麻婆豆腐', d: '微辣，下饭' },
+    { c: 'h', e: '🥬', n: '清炒时蔬', d: '锅里翻两下就出锅' },
+    { c: 'h', e: '🥔', n: '酸辣土豆丝', d: '切得细才脆' },
+    { c: 'h', e: '🫑', n: '青椒肉丝', d: '青椒要断生' },
+    { c: 'h', e: '🍤', n: '糖醋里脊', d: '酸甜口，孩子气' },
+    { c: 'h', e: '🥦', n: '蒜蓉西兰花', d: '焯水别过头' },
+    { c: 'h', e: '🍳', n: '蒸蛋羹', d: '表面要平得像镜子' },
+
+    { c: 'm', e: '🍚', n: '蛋炒饭', d: '隔夜饭最香' },
+    { c: 'm', e: '🍜', n: '牛肉面', d: '汤头够浓' },
+    { c: 'm', e: '🥟', n: '包饺子', d: '一个擀皮一个包' },
+    { c: 'm', e: '🍲', n: '在家火锅', d: '锅底一半清汤一半辣' },
+    { c: 'm', e: '🍢', n: '麻辣烫', d: '多加宽粉' },
+    { c: 'm', e: '🥩', n: '烤肉', d: '自己烤自己吃' },
+    { c: 'm', e: '🍝', n: '番茄意面', d: '酱要熬久一点' },
+    { c: 'm', e: '🍛', n: '咖喱饭', d: '土豆要糯' },
+
+    { c: 's', e: '🍜', n: '紫菜蛋花汤', d: '三分钟就好' },
+    { c: 's', e: '🌽', n: '玉米排骨汤', d: '炖一个小时' },
+    { c: 's', e: '🍲', n: '番茄牛腩', d: '炖到筷子能戳透' },
+    { c: 's', e: '🎃', n: '南瓜粥', d: '甜得自然' },
+    { c: 's', e: '🍮', n: '银耳羹', d: '放凉了更好喝' },
+    { c: 's', e: '🐔', n: '鸡汤', d: '只放姜和盐' },
+
+    { c: 'd', e: '🍰', n: '提拉米苏', d: '一人一半' },
+    { c: 'd', e: '🍓', n: '草莓大福', d: '冰箱里冰过' },
+    { c: 'd', e: '🍠', n: '烤红薯', d: '捧在手里暖手' },
+    { c: 'd', e: '🍡', n: '汤圆', d: '芝麻馅，别煮破' },
+    { c: 'd', e: '🍨', n: '冰淇淋', d: '冬天也吃' },
+    { c: 'd', e: '☕', n: '热可可', d: '上面加棉花糖' }
+  ];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+
+  /* ---------- 身份 ---------- */
+  var WHO_KEY = 'room_who';
+  function whoNow() {
+    try { return localStorage.getItem(WHO_KEY) === 'CJ' ? 'CJ' : 'YY'; } catch (e) { return 'YY'; }
+  }
+  function setWho(v) { try { localStorage.setItem(WHO_KEY, v); } catch (e) {} }
+
+  /* ---------- 清单 ---------- */
+  var pick = S.get('menu_pick', []);
+  if (Object.prototype.toString.call(pick) !== '[object Array]') pick = [];
+
+  var pickEl = document.getElementById('pick');
+  var countEl = document.getElementById('pickCount');
+  var toastEl = document.getElementById('toast');
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2000);
+  }
+
+  function renderPick() {
+    countEl.textContent = pick.length + ' 道';
+    if (!pick.length) {
+      pickEl.innerHTML = '<div class="empty">还没点，下面挑几道</div>';
+      return;
+    }
+    var h = '';
+    for (var i = 0; i < pick.length; i++) {
+      var it = pick[i];
+      h += '<div class="item">' +
+        '<span class="em">' + esc(it.e || '🍽') + '</span>' +
+        '<span class="nm">' + esc(it.n) + '</span>' +
+        '<span class="by">' + esc(it.by || '我') + ' 点的</span>' +
+        '<button class="del" data-del="' + i + '" type="button">×</button>' +
+        '</div>';
+    }
+    pickEl.innerHTML = h;
+  }
+
+  function savePick() { S.set('menu_pick', pick); }
+
+  pickEl.addEventListener('click', function (e) {
+    var i = e.target.getAttribute && e.target.getAttribute('data-del');
+    if (i === null || i === undefined) return;
+    pick.splice(Number(i), 1);
+    savePick();
+    renderPick();
+    paintDishState();
+  });
+
+  function has(n) {
+    for (var i = 0; i < pick.length; i++) if (pick[i].n === n) return true;
+    return false;
+  }
+
+  function addDish(d, quiet) {
+    if (has(d.n)) { toast('「' + d.n + '」已经在菜单里了'); return; }
+    pick.push({ n: d.n, e: d.e || '🍽', by: whoNow(), at: Date.now() });
+    savePick();
+    renderPick();
+    paintDishState();
+    if (!quiet) toast('加了「' + d.n + '」');
+  }
+
+  /* ---------- 菜牌 ---------- */
+  var tabsEl = document.getElementById('tabs');
+  var gridEl = document.getElementById('grid');
+  var curCat = 'h';
+
+  function renderTabs() {
+    var h = '';
+    for (var i = 0; i < CATS.length; i++) {
+      h += '<button type="button" data-cat="' + CATS[i].k + '" class="' + (CATS[i].k === curCat ? 'on' : '') + '">' + CATS[i].n + '</button>';
+    }
+    tabsEl.innerHTML = h;
+  }
+
+  function renderGrid() {
+    var h = '';
+    for (var i = 0; i < DISHES.length; i++) {
+      var d = DISHES[i];
+      if (d.c !== curCat) continue;
+      h += '<button class="dish' + (has(d.n) ? ' on' : '') + '" type="button" data-n="' + esc(d.n) + '">' +
+        '<span class="e">' + d.e + '</span>' +
+        '<div class="n">' + esc(d.n) + '</div>' +
+        '<div class="d">' + esc(d.d) + '</div>' +
+        '</button>';
+    }
+    gridEl.innerHTML = h;
+  }
+
+  function paintDishState() {
+    var btns = gridEl.querySelectorAll('.dish');
+    for (var i = 0; i < btns.length; i++) {
+      var n = btns[i].getAttribute('data-n');
+      if (has(n)) btns[i].className = 'dish on';
+      else btns[i].className = 'dish';
+    }
+  }
+
+  tabsEl.addEventListener('click', function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-cat');
+    if (!k) return;
+    curCat = k;
+    renderTabs();
+    renderGrid();
+  });
+
+  gridEl.addEventListener('click', function (e) {
+    var n = e.target.getAttribute && e.target.getAttribute('data-n');
+    if (!n) return;
+    for (var i = 0; i < DISHES.length; i++) {
+      if (DISHES[i].n === n) { addDish(DISHES[i]); return; }
+    }
+  });
+
+  /* ---------- 自定义 ---------- */
+  document.getElementById('btnAdd').addEventListener('click', function () {
+    var el = document.getElementById('custom');
+    var v = (el.value || '').replace(/^\s+|\s+$/g, '');
+    if (!v) { el.focus(); return; }
+    addDish({ n: v.slice(0, 14), e: '🍽', d: '自己写的' });
+    el.value = '';
+  });
+
+  /* ---------- 今日推荐 ---------- */
+  function seedOfToday() {
+    var d = new Date();
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  function recList() {
+    var arr = DISHES.slice();
+    var seed = seedOfToday();
+    for (var i = arr.length - 1; i > 0; i--) {
+      seed = (seed * 9301 + 49297) % 233280;
+      var j = Math.floor(seed / 233280 * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr.slice(0, 3);
+  }
+  var recEl = document.getElementById('rec');
+  function renderRec() {
+    var r = recList();
+    var h = '';
+    for (var i = 0; i < r.length; i++) {
+      h += '<button type="button" data-rec="' + esc(r[i].n) + '">' + r[i].e + ' ' + esc(r[i].n) + '</button>';
+    }
+    recEl.innerHTML = h;
+  }
+  recEl.addEventListener('click', function (e) {
+    var n = e.target.getAttribute && e.target.getAttribute('data-rec');
+    if (!n) return;
+    for (var i = 0; i < DISHES.length; i++) {
+      if (DISHES[i].n === n) { addDish(DISHES[i]); return; }
+    }
+  });
+
+  /* ---------- 记下来 ---------- */
+  function dayStr(d) {
+    return d.getFullYear() + '.' + ('0' + (d.getMonth() + 1)).slice(-2) + '.' + ('0' + d.getDate()).slice(-2);
+  }
+  var hist = S.get('menu_days', []);
+  if (Object.prototype.toString.call(hist) !== '[object Array]') hist = [];
+  var histEl = document.getElementById('hist');
+
+  function renderHist() {
+    document.getElementById('histNote').textContent = hist.length ? '最近 ' + Math.min(hist.length, 12) + ' 次' : '';
+    if (!hist.length) {
+      histEl.innerHTML = '<div class="hint" style="margin-top:10px">还没记过，菜单点满了按上面那个按钮</div>';
+      return;
+    }
+    var h = '';
+    for (var i = hist.length - 1; i >= 0 && i > hist.length - 13; i--) {
+      var it = hist[i];
+      h += '<div class="hrow"><b>' + esc(it.d) + '</b><span>' + esc(it.t) + '</span></div>';
+    }
+    histEl.innerHTML = h;
+  }
+
+  document.getElementById('btnDone').addEventListener('click', function () {
+    if (!pick.length) { toast('先挑几道菜'); return; }
+    var names = [];
+    for (var i = 0; i < pick.length; i++) names.push(pick[i].n);
+    hist.push({ d: dayStr(new Date()), t: names.join('、'), at: Date.now() });
+    if (hist.length > 60) hist = hist.slice(hist.length - 60);
+    S.set('menu_days', hist);
+    renderHist();
+    toast('记下了，' + names.length + ' 道菜');
+  });
+
+  document.getElementById('btnClear').addEventListener('click', function () {
+    if (!pick.length) return;
+    if (!confirm('把今天的菜单清空？')) return;
+    pick = [];
+    savePick();
+    renderPick();
+    paintDishState();
+  });
+
+  /* ---------- 身份切换 ---------- */
+  document.getElementById('who').addEventListener('click', function () {
+    var v = whoNow() === 'YY' ? 'CJ' : 'YY';
+    setWho(v);
+    document.getElementById('whoName').textContent = v;
+    toast('现在以 ' + v + ' 的身份点菜');
+  });
+
+  /* ---------- 启动 ---------- */
+  document.getElementById('whoName').textContent = whoNow();
+  renderTabs();
+  renderGrid();
+  renderPick();
+  renderRec();
+  renderHist();
+
+  if (S && S.sync) {
+    S.sync('menu_', function () {
+      var fresh = S.get('menu_pick', null);
+      if (Object.prototype.toString.call(fresh) === '[object Array]') { pick = fresh; renderPick(); paintDishState(); }
+      var h2 = S.get('menu_days', null);
+      if (Object.prototype.toString.call(h2) === '[object Array]') { hist = h2; renderHist(); }
+    });
+  }
+})();
+</script>
+</body>
+</html>
