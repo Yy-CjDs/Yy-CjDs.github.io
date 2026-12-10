@@ -27,7 +27,8 @@ window.SPOTS = [
   }, true);
 })();
 
-/* 谁回来过：用暗号进门时记一笔，两个人今天都进过，就在顶上飘一句话 */
+/* 谁回来过：用暗号进门时记一笔（次数＋第一次＋最后一次），
+   两个人今天都进过，就在顶上飘一句话 */
 (function () {
   'use strict';
   var API = 'https://dnrqfbiyjowbhladetcz.supabase.co';
@@ -36,6 +37,7 @@ window.SPOTS = [
   var LS = 'room_visits';
   var NOTICE = 'room_visit_notice';
   var WAIT = 9;            /* 这句话停留的秒数 */
+  var GOLD = 'color:#ffd08a';
 
   function xhr(method, url, body, cb) {
     try {
@@ -58,33 +60,75 @@ window.SPOTS = [
     } catch (e) { cb(false, null); }
   }
 
-  function whoOf(v) { return v === 'dy' ? 'DY' : (v === 'hy' ? 'HY' : ''); }
-  function dayOf(ms) { var d = new Date(ms); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dayOf(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
   function today() { return dayOf(Date.now()); }
+  function whoOf(v) { return v === 'dy' ? 'DY' : (v === 'hy' ? 'HY' : ''); }
+
+  /* 统一成 {d:'YYYY-MM-DD', u:{HY:{n,first,last}, DY:{n,first,last}}}，
+     老格式 {HY:时间, DY:时间} 也认 */
+  function norm(raw) {
+    var out = { d: '', u: {} };
+    if (!raw || typeof raw !== 'object') return out;
+    if (raw.d && raw.u && typeof raw.u === 'object') {
+      out.d = String(raw.d);
+      for (var k in raw.u) {
+        if (!raw.u.hasOwnProperty(k)) continue;
+        var r = raw.u[k] || {};
+        if (typeof r.n !== 'number') continue;
+        out.u[k] = { n: r.n, first: r.first || 0, last: r.last || 0 };
+      }
+      return out;
+    }
+    for (var w in raw) {
+      if (!raw.hasOwnProperty(w) || typeof raw[w] !== 'number') continue;
+      out.d = dayOf(raw[w]);
+      out.u[w] = { n: 1, first: raw[w], last: raw[w] };
+    }
+    return out;
+  }
+
   function grab() {
     try {
       var s = localStorage.getItem(LS);
-      var o = s ? JSON.parse(s) : null;
-      return (o && typeof o === 'object' && !(o.length >= 0)) ? o : {};
-    } catch (e) { return {}; }
+      return s ? norm(JSON.parse(s)) : { d: '', u: {} };
+    } catch (e) { return { d: '', u: {} }; }
   }
   function keep(o) { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
 
   function merge(a, b) {
-    var o = {}, k;
-    for (k in a) if (a.hasOwnProperty(k) && typeof a[k] === 'number') o[k] = a[k];
-    for (k in b) if (b.hasOwnProperty(k) && typeof b[k] === 'number' && (!o[k] || b[k] > o[k])) o[k] = b[k];
-    return o;
+    a = norm(a); b = norm(b);
+    var day = a.d > b.d ? a.d : b.d;
+    var out = { d: day, u: {} };
+    var srcs = [a, b], i, w, r, cur;
+    for (i = 0; i < srcs.length; i++) {
+      if (srcs[i].d !== day) continue;
+      for (w in srcs[i].u) {
+        if (!srcs[i].u.hasOwnProperty(w)) continue;
+        r = srcs[i].u[w];
+        cur = out.u[w];
+        if (!cur) { out.u[w] = { n: r.n, first: r.first, last: r.last }; continue; }
+        out.u[w] = {
+          n: Math.max(cur.n, r.n),
+          first: Math.min(cur.first || r.first, r.first || cur.first),
+          last: Math.max(cur.last, r.last)
+        };
+      }
+    }
+    return out;
   }
 
   function pull(cb) {
     var url = API + '/rest/v1/room_kv?select=k,v&room=eq.' + ROOM + '&k=eq.visits';
     xhr('GET', url, null, function (ok, rows) {
-      var cloud = {};
+      var cloud = null;
       if (ok && rows && rows.length) {
         try {
           var box = JSON.parse(rows[0].v);
-          if (box && box.d && typeof box.d === 'object') cloud = box.d;
+          if (box && box.d) cloud = box.d;
         } catch (e) {}
       }
       cb(cloud);
@@ -139,31 +183,44 @@ window.SPOTS = [
     var h = new Date(ms).getHours();
     if (h >= 5 && h < 11) return '早上';
     if (h >= 11 && h < 14) return '中午';
-    if (h >= 14 && h < 18) return '下午';
     if (h >= 18 && h < 23) return '晚上';
+    if (h >= 14 && h < 18) return '下午';
     return '深夜';
   }
 
   function notice(mine, all) {
     try { if (sessionStorage.getItem(NOTICE) === '1') return; } catch (e) {}
     if (!mine) return;
-    var now = today();
-    if (!all[mine] || dayOf(all[mine]) !== now) return;   /* 自己今天也进过，才算两个暗语都来过 */
+    all = norm(all);
+    if (all.d !== today()) return;              /* 只算今天 */
+    if (!all.u[mine]) return;                   /* 自己今天也进过，才算两个暗语都来过 */
     var other = mine === 'DY' ? 'HY' : 'DY';
-    var t = all[other] || 0;
-    if (!t || dayOf(t) !== now) return;                   /* 对方今天没来，就不说 */
+    var r = all.u[other];
+    if (!r || !r.n) return;                     /* 对方今天没来，就不说 */
     var who = other === 'DY' ? '她' : '他';
-    show('<span style="color:#ffd08a">' + who + '（' + other + '）</span>今天' +
-      '<span style="color:#ffd08a">' + slot(t) + '</span>回来过');
+    var html;
+    if (r.n === 1) {
+      html = '<span style="' + GOLD + '">' + who + '（' + other + '）</span>今天' +
+        '<span style="' + GOLD + '">' + slot(r.last) + '</span>回来过';
+    } else {
+      html = '<span style="' + GOLD + '">' + who + '（' + other + '）</span>今天回来过' +
+        '<span style="' + GOLD + '"> ' + r.n + ' </span>次' +
+        '<br><span style="font-size:11.5px;color:#c9ab84">最后一次是' + slot(r.last) + '</span>';
+    }
+    show(html);
   }
 
   function record(who) {
-    var local = grab();
-    local[who] = Date.now();
-    keep(local);
     try { localStorage.setItem('room_who', who); } catch (e) {}
     pull(function (cloud) {
-      var all = merge(local, cloud);
+      var all = merge(grab(), cloud);
+      if (all.d !== today()) all = { d: today(), u: {} };   /* 换天了就重新算 */
+      var r = all.u[who] || { n: 0, first: 0, last: 0 };
+      var now = Date.now();
+      r.n = (r.n || 0) + 1;
+      if (!r.first) r.first = now;
+      r.last = now;
+      all.u[who] = r;
       keep(all);
       push(all);
       notice(who, all);
