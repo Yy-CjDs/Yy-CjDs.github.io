@@ -188,6 +188,26 @@ window.SPOTS = [
     return '深夜';
   }
 
+  var waitEl = null;
+  /* 小彩蛋：对方今天还没进过门，就在标题下面留一行很淡的字 */
+  function paintWait(mine, all) {
+    var cap = document.getElementById('cap');
+    if (!cap || !mine) return;
+    all = norm(all);
+    var other = mine === 'DY' ? 'HY' : 'DY';
+    var r = all.d === today() ? all.u[other] : null;
+    var on = !(r && r.n);
+    if (!waitEl) {
+      waitEl = document.createElement('div');
+      waitEl.style.cssText = 'margin-top:6px;font-size:10px;letter-spacing:.24em;' +
+        'color:rgba(198,168,128,.62);text-shadow:0 2px 10px rgba(0,0,0,.5);' +
+        'transition:opacity .8s ease';
+      cap.appendChild(waitEl);
+    }
+    waitEl.textContent = on ? ((other === 'DY' ? '她' : '他') + '今天还没回来') : '';
+    waitEl.style.opacity = on ? '1' : '0';
+  }
+
   function notice(mine, all) {
     try { if (sessionStorage.getItem(NOTICE) === '1') return; } catch (e) {}
     if (!mine) return;
@@ -223,6 +243,7 @@ window.SPOTS = [
       all.u[who] = r;
       keep(all);
       push(all);
+      paintWait(who, all);
       notice(who, all);
     });
   }
@@ -248,6 +269,7 @@ window.SPOTS = [
     pull(function (cloud) {
       var all = merge(grab(), cloud);
       keep(all);
+      paintWait(mine, all);
       notice(mine, all);
     });
   }
