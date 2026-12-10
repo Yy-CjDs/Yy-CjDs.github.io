@@ -26,3 +26,176 @@ window.SPOTS = [
     }
   }, true);
 })();
+
+/* 谁回来过：用暗号进门时记一笔，两个人今天都进过，就在顶上飘一句话 */
+(function () {
+  'use strict';
+  var API = 'https://dnrqfbiyjowbhladetcz.supabase.co';
+  var KEY = 'sb_publishable_ZJwIxVxWJ4c3YLCW4w8jEw_HZcz4YgS';
+  var ROOM = 'yycjds';
+  var LS = 'room_visits';
+  var NOTICE = 'room_visit_notice';
+  var WAIT = 9;            /* 这句话停留的秒数 */
+
+  function xhr(method, url, body, cb) {
+    try {
+      var x = new XMLHttpRequest();
+      x.open(method, url, true);
+      x.setRequestHeader('apikey', KEY);
+      x.setRequestHeader('Authorization', 'Bearer ' + KEY);
+      if (body) {
+        x.setRequestHeader('Content-Type', 'application/json');
+        x.setRequestHeader('Prefer', 'resolution=merge-duplicates');
+      }
+      x.timeout = 12000;
+      x.onload = function () {
+        var j = null;
+        try { j = JSON.parse(x.responseText); } catch (e) {}
+        cb(x.status >= 200 && x.status < 300, j);
+      };
+      x.onerror = x.ontimeout = function () { cb(false, null); };
+      x.send(body || null);
+    } catch (e) { cb(false, null); }
+  }
+
+  function whoOf(v) { return v === 'dy' ? 'DY' : (v === 'hy' ? 'HY' : ''); }
+  function dayOf(ms) { var d = new Date(ms); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function today() { return dayOf(Date.now()); }
+  function grab() {
+    try {
+      var s = localStorage.getItem(LS);
+      var o = s ? JSON.parse(s) : null;
+      return (o && typeof o === 'object' && !(o.length >= 0)) ? o : {};
+    } catch (e) { return {}; }
+  }
+  function keep(o) { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} }
+
+  function merge(a, b) {
+    var o = {}, k;
+    for (k in a) if (a.hasOwnProperty(k) && typeof a[k] === 'number') o[k] = a[k];
+    for (k in b) if (b.hasOwnProperty(k) && typeof b[k] === 'number' && (!o[k] || b[k] > o[k])) o[k] = b[k];
+    return o;
+  }
+
+  function pull(cb) {
+    var url = API + '/rest/v1/room_kv?select=k,v&room=eq.' + ROOM + '&k=eq.visits';
+    xhr('GET', url, null, function (ok, rows) {
+      var cloud = {};
+      if (ok && rows && rows.length) {
+        try {
+          var box = JSON.parse(rows[0].v);
+          if (box && box.d && typeof box.d === 'object') cloud = box.d;
+        } catch (e) {}
+      }
+      cb(cloud);
+    });
+  }
+
+  function push(o) {
+    var at = Date.now();
+    var body = JSON.stringify([{ room: ROOM, k: 'visits', v: JSON.stringify({ at: at, d: o }), at: at }]);
+    xhr('POST', API + '/rest/v1/room_kv?on_conflict=room,k', body, function () {});
+  }
+
+  var box = null, hideTimer = null, showTimer = null;
+  function el() {
+    if (box && box.parentNode) return box;
+    box = document.createElement('div');
+    box.style.cssText = 'position:fixed;left:50%;top:calc(70px + env(safe-area-inset-top,0px));' +
+      'z-index:35;transform:translate(-50%,-10px);opacity:0;pointer-events:none;' +
+      'padding:11px 18px;border-radius:14px;background:rgba(32,21,13,.9);' +
+      'border:1px solid rgba(255,214,150,.3);color:#ffeacb;font-size:12.5px;' +
+      'letter-spacing:.08em;line-height:1.65;text-align:center;max-width:86vw;' +
+      'box-shadow:0 12px 34px rgba(0,0,0,.45);' +
+      'backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);' +
+      'transition:opacity .6s ease,transform .6s ease;cursor:pointer';
+    box.addEventListener('click', hide);
+    document.body.appendChild(box);
+    return box;
+  }
+
+  function show(html) {
+    var b = el();
+    b.innerHTML = html;
+    if (showTimer) clearTimeout(showTimer);
+    if (hideTimer) clearTimeout(hideTimer);
+    showTimer = setTimeout(function () {
+      b.style.opacity = '1';
+      b.style.transform = 'translate(-50%,0)';
+      b.style.pointerEvents = 'auto';
+    }, 60);
+    hideTimer = setTimeout(hide, WAIT * 1000);
+    try { sessionStorage.setItem(NOTICE, '1'); } catch (e) {}
+  }
+
+  function hide() {
+    if (!box) return;
+    box.style.opacity = '0';
+    box.style.transform = 'translate(-50%,-10px)';
+    box.style.pointerEvents = 'none';
+  }
+
+  function slot(ms) {
+    var h = new Date(ms).getHours();
+    if (h >= 5 && h < 11) return '早上';
+    if (h >= 11 && h < 14) return '中午';
+    if (h >= 14 && h < 18) return '下午';
+    if (h >= 18 && h < 23) return '晚上';
+    return '深夜';
+  }
+
+  function notice(mine, all) {
+    try { if (sessionStorage.getItem(NOTICE) === '1') return; } catch (e) {}
+    if (!mine) return;
+    var now = today();
+    if (!all[mine] || dayOf(all[mine]) !== now) return;   /* 自己今天也进过，才算两个暗语都来过 */
+    var other = mine === 'DY' ? 'HY' : 'DY';
+    var t = all[other] || 0;
+    if (!t || dayOf(t) !== now) return;                   /* 对方今天没来，就不说 */
+    var who = other === 'DY' ? '她' : '他';
+    show('<span style="color:#ffd08a">' + who + '（' + other + '）</span>今天' +
+      '<span style="color:#ffd08a">' + slot(t) + '</span>回来过');
+  }
+
+  function record(who) {
+    var local = grab();
+    local[who] = Date.now();
+    keep(local);
+    try { localStorage.setItem('room_who', who); } catch (e) {}
+    pull(function (cloud) {
+      var all = merge(local, cloud);
+      keep(all);
+      push(all);
+      notice(who, all);
+    });
+  }
+
+  /* 暗号进门的那一下：在主页表单处理之前先把输入读出来 */
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || f.id !== 'gateForm') return;
+    var input = document.getElementById('gateInput');
+    var who = whoOf(((input && input.value) || '').replace(/\s/g, '').toLowerCase());
+    if (!who) return;
+    setTimeout(function () { record(who); }, 420);
+  }, true);
+
+  /* 刷新或在同一标签页里回来：本标签页已经进过门，就顺手补一句 */
+  function boot() {
+    var passed = false;
+    try { passed = sessionStorage.getItem('room_pass') === '1'; } catch (e) {}
+    if (!passed) return;
+    var mine = '';
+    try { mine = localStorage.getItem('room_who') || ''; } catch (e) {}
+    if (mine !== 'HY' && mine !== 'DY') return;
+    pull(function (cloud) {
+      var all = merge(grab(), cloud);
+      keep(all);
+      notice(mine, all);
+    });
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(boot, 900);
+  else window.addEventListener('load', function () { setTimeout(boot, 900); });
+
+  window.__visitTest = function (mine, all) { notice(mine, all); };
+})();
