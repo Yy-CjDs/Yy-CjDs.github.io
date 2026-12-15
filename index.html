@@ -5,6 +5,7 @@
 <meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'>
 <meta name='theme-color' content='#241a12'>
 <link rel='preload' as='image' href='room.jpg' fetchpriority='high'>
+<script>/* 垫子尽早装：进屋后马上点进子页、再点回小屋，也能本地先开门 */if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(function(){})}catch(e){}}</script>
 <title>我们的小屋</title>
 <meta name='description' content='屋子是我们的，屋里的东西都能点开。'>
 <style>
@@ -626,7 +627,12 @@
   var picIn = false;
   function showPic() { if (picIn) return; picIn = true; pic.classList.add('in'); }
   pic.addEventListener('load', showPic);
-  pic.addEventListener('error', function () { toast('照片没加载出来，刷新一下试试'); });
+  var picTry = 0;
+  pic.addEventListener('error', function () {
+    // 图片偶发断流：自己再要两次，实在不行才提示
+    if (picTry < 2) { picTry++; setTimeout(function () { pic.src = 'room.jpg?r=' + picTry; }, 1200); return; }
+    toast('照片没加载出来，刷新一下试试');
+  });
   if (pic.complete && pic.naturalWidth > 0) showPic();
 
   var entered = false;
@@ -651,13 +657,18 @@
   if (passedThisTab() && bgmPref()) {
     setTimeout(function () { bgmOn(true); }, 2600);
   }
-  // 让屋子在弱网里也能开：首次访问后把页面和图片存下，下次本地先给，再后台更新
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    window.addEventListener('load', function () {
+  // 垫子（sw.js）在 head 里就开装了；这里等它备好，闲下来把大图和子页悄悄存一份
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready.then(function (reg) {
       setTimeout(function () {
-        navigator.serviceWorker.register('sw.js').catch(function () {});
-      }, 1200);
-    });
+        var w = navigator.serviceWorker.controller || reg.active;
+        if (!w) return;
+        w.postMessage({
+          type: 'warm',
+          urls: ['room.jpg', 'music/', 'tree/', 'photos/', 'days/', 'letters/', 'news/', 'books/', 'sky/', 'newyear/', 'menu/']
+        });
+      }, 6000);
+    }).catch(function () {});
   }
 })();</script>
 </body>
