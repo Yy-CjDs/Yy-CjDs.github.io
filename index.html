@@ -4,6 +4,7 @@
 <meta charset='UTF-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover'>
 <meta name='theme-color' content='#241a12'>
+<link rel='preload' as='image' href='room.jpg' fetchpriority='high'>
 <title>我们的小屋</title>
 <meta name='description' content='屋子是我们的，屋里的东西都能点开。'>
 <style>
@@ -29,14 +30,19 @@
     height:100%;
     overflow:hidden;
     background:#2a1f16;
+    background-image:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA4KCw0LCQ4NDA0QDw4RFiQXFhQUFiwgIRokNC43NjMuMjI6QVNGOj1OPjIySGJJTlZYXV5dOEVmbWVabFNbXVn/2wBDAQ8QEBYTFioXFypZOzI7WVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVlZWVn/wAARCAAgABgDASIAAhEBAxEB/8QAGAAAAwEBAAAAAAAAAAAAAAAAAAQFBgL/xAAqEAACAQQABQMDBQAAAAAAAAABAgMABBESBRMhMUEikaEGUWEUMrHB8P/EABcBAAMBAAAAAAAAAAAAAAAAAAECAwT/xAAYEQEBAQEBAAAAAAAAAAAAAAABAAIhEf/aAAwDAQACEQMRAD8ATl4VD+st4xGYtgdlz5q6PpW0MakyvuUzjA7/AGrjikCm8S4jGZTqVCj1OSQp/wB+abnbiAgOs2XQbZULkkeO+ayG/WunLKzcPtoL/kyRtIrnQdeqn7/1RTsEi39206EbKmy5OPUzd/b+KKYWCdmmvrhbm2W1i5jW+U6g9T2A+R7VQVr5FbmTw8yI7Mgc4wPzisxb3dtHCi2rkyvIGckA+3xToDTSForqRNRsUbUbDzg+/Sp6xPmpycKjs5TcEAR77soIIPXx8UVP4zxq5Vns3RVRFADKf3jHfIPWijk1K7ycb//Z);
+    background-position:center;
+    background-size:cover;
     box-shadow:0 30px 90px rgba(0,0,0,.55);
   }
   .room img{
     position:absolute;inset:0;width:100%;height:100%;
     display:block;object-fit:cover;
     -webkit-user-drag:none;user-select:none;
-    transition:filter .9s ease;
+    opacity:0;
+    transition:opacity .75s ease,filter .9s ease;
   }
+  .room img.in{opacity:1}
   body.night .room img{filter:brightness(.70) saturate(1.14) sepia(.24) hue-rotate(-10deg) contrast(1.03)}
   .nightmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
@@ -227,7 +233,7 @@
 
 <div class='stage'>
   <div class='room' id='room'>
-    <img id='pic' src='room.jpg' alt='我们的小屋' draggable='false'>
+    <img id='pic' src='room.jpg' alt='我们的小屋' draggable='false' decoding='async' fetchpriority='high'>
     <div class='nightmask'></div>
     <div class='winmask'></div>
     <div class='lamps'>
@@ -255,7 +261,7 @@
 <div class='toast' id='toast'></div>
 <div class='veil' id='veil'>正在开门</div>
 
-<script src='spots.js'></script>
+<script src='spots.js' defer></script>
 <script>
 (function () {
   'use strict';
@@ -309,8 +315,24 @@
         '%;width:' + s.w + '%;height:' + s.h + "%'><i></i><b>" + s.n + '</b></button>';
     }
     host.innerHTML = h;
+    bindSpots();
+    paintDay();
+  }
+  function bindSpots() {
+    var spots = document.querySelectorAll('.spot');
+    for (var i = 0; i < spots.length; i++) {
+      (function (el) {
+        el.addEventListener('click', function (e) {
+          e.preventDefault();
+          onAct(el.getAttribute('data-act'));
+        });
+      })(spots[i]);
+    }
   }
   buildSpots();
+  // spots.js 用的是 defer，赶在这之前没读到就先画屋里，等它到了再补热点
+  document.addEventListener('DOMContentLoaded', buildSpots);
+  window.addEventListener('load', buildSpots);
 
   /* ---------- 背景音乐 ---------- */
   var bgmFrame = null;
@@ -419,7 +441,7 @@
         gateInput.value = '';
         hideGate();
         // 进门这一下是用户操作，正好用来启动音乐（浏览器只允许这样放声音）
-        if (bgmPref()) setTimeout(function () { bgmOn(true); }, 300);
+        if (bgmPref()) setTimeout(function () { bgmOn(true); }, 1500);
       } else {
         gateInput.value = '';
         gateMsg.textContent = '暗号不对，再想想';
@@ -480,12 +502,16 @@
     dayCount = n;
   }
 
-  if (dayCount) {
+  function paintDay() {
+    if (!dayCount) return;
     var dayPill = document.querySelector('.spot[data-act=days] b');
     if (dayPill) dayPill.textContent = '第 ' + dayCount + ' 天';
+  }
+  if (dayCount) {
     var dayCap = document.querySelector('.cap p');
     if (dayCap) dayCap.textContent = '今天是我们一起的第 ' + dayCount + ' 天';
   }
+  paintDay();
 
   var LAT = 40.8424, LON = 111.7490, TZ = 'Asia/Shanghai';
   var riseMin = 7 * 60 + 40, setMin = 17 * 60 + 5;
@@ -563,7 +589,8 @@
 
   applyLight();
   setInterval(applyLight, 60000);
-  loadWeather();
+  // 天气、音乐这类外网请求等首屏之后再发，别跟大图抢带宽
+  setTimeout(loadWeather, 2600);
   setInterval(loadWeather, 600000);
 
   function onAct(act) {
@@ -576,16 +603,6 @@
     if (act === 'news') { window.location.href = 'news/'; return; }
     if (act === 'books') { window.location.href = 'books/'; return; }
     if (act === 'cabinet') { window.location.href = 'todo/'; return; }
-  }
-
-  var spots = document.querySelectorAll('.spot');
-  for (var i = 0; i < spots.length; i++) {
-    (function (el) {
-      el.addEventListener('click', function (e) {
-        e.preventDefault();
-        onAct(el.getAttribute('data-act'));
-      });
-    })(spots[i]);
   }
 
   var hintTimer = null;
@@ -605,7 +622,17 @@
     setTimeout(function () { veil.style.display = 'none'; }, 900);
   }
 
+  // 大图自己淡进来；幕布不再等它，先用占位图把人请进屋
+  var picIn = false;
+  function showPic() { if (picIn) return; picIn = true; pic.classList.add('in'); }
+  pic.addEventListener('load', showPic);
+  pic.addEventListener('error', function () { toast('照片没加载出来，刷新一下试试'); });
+  if (pic.complete && pic.naturalWidth > 0) showPic();
+
+  var entered = false;
   function ready() {
+    if (entered) return;
+    entered = true;
     veilOff();
     paintMusic();
     paintLight();
@@ -617,21 +644,21 @@
     }, 1400);
   }
 
-  if (pic.complete && pic.naturalWidth > 0) ready();
-  else {
-    pic.addEventListener('load', ready);
-    pic.addEventListener('error', function () {
-      veilOff();
-      toast('照片没加载出来，刷新一下试试');
-    });
-    setTimeout(function () { if (veil && veil.style.display !== 'none') veilOff(); }, 6000);
-  }
+  // 注：不等 window load（那要等大图下完），也不等 spots.js，脚本一执行就按计时进屋
+  setTimeout(ready, 400);
 
   // 本标签页已经进过门（刷新/从子页回来），直接续上音乐
   if (passedThisTab() && bgmPref()) {
-    setTimeout(function () { bgmOn(true); }, 900);
+    setTimeout(function () { bgmOn(true); }, 2600);
   }
-})();
-</script>
+  // 让屋子在弱网里也能开：首次访问后把页面和图片存下，下次本地先给，再后台更新
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      }, 1200);
+    });
+  }
+})();</script>
 </body>
 </html>
