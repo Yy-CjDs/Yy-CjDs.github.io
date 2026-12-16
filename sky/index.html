@@ -137,6 +137,52 @@
     display:block;font-size:12.5px;font-weight:500;letter-spacing:.04em;
     color:#f7ecd6;font-family:Georgia,"PingFang SC",serif;
   }
+  /* 花粉 */
+  .pollen{
+    margin-top:14px;padding-top:13px;border-top:1px solid rgba(255,240,214,.12);
+  }
+  .p-head{display:flex;align-items:center;gap:8px}
+  .p-head s{
+    text-decoration:none;font-size:9.5px;letter-spacing:.16em;
+    color:rgba(246,235,216,.48);flex:none;
+  }
+  .p-lv{
+    flex:none;font-style:normal;font-size:12px;letter-spacing:.08em;line-height:1;
+    padding:4px 10px;border-radius:999px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);
+    color:#f7ecd6;transition:color .5s ease,background .5s ease,border-color .5s ease;
+  }
+  .p-head em{
+    font-style:normal;font-size:10.5px;letter-spacing:.06em;
+    color:rgba(246,235,216,.58);flex:1;text-align:right;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .p-bars{
+    margin-top:11px;display:flex;align-items:flex-end;gap:0;
+    height:44px;position:relative;
+  }
+  .p-bars::after{
+    content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.14) 12%,rgba(255,255,255,.14) 88%,rgba(255,255,255,0));
+  }
+  .p-bars .slot{
+    flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;
+  }
+  .p-bars i{
+    display:block;width:100%;max-width:26px;border-radius:3px 3px 1px 1px;height:6%;
+    background:rgba(255,255,255,.16);
+    transition:height .8s cubic-bezier(.2,.8,.2,1),background .5s ease,opacity .5s ease;
+    opacity:.88;
+  }
+  .p-bars i.on{box-shadow:0 0 10px rgba(255,214,150,.22)}
+  .p-bars i.today{opacity:1;box-shadow:0 0 14px rgba(255,214,150,.4)}
+  .p-bars.flat{display:none}
+  .p-axis{
+    margin-top:7px;display:flex;justify-content:space-between;align-items:baseline;
+    font-size:9px;letter-spacing:.12em;color:rgba(246,235,216,.34);
+  }
+  .p-axis span:nth-child(2){letter-spacing:.1em;color:rgba(246,235,216,.28)}
+  .p-axis.hide{display:none}
   .foot{
     margin-top:14px;font-size:10.5px;letter-spacing:.1em;
     color:rgba(246,235,216,.42);display:flex;justify-content:space-between;align-items:baseline;
@@ -185,6 +231,15 @@
     <div><s>日出</s><b id="sunrise">—</b></div>
     <div><s>日落</s><b id="sunset">—</b></div>
   </div>
+  <div class="pollen" id="pollen">
+    <div class="p-head">
+      <s>花粉</s>
+      <span class="p-lv" id="pLv">…</span>
+      <em id="pMsg">正在取花粉指数…</em>
+    </div>
+    <div class="p-bars" id="pBars"></div>
+    <div class="p-axis"><span id="pFrom">—</span><span>中国天气网 · 近七天</span><span>今天</span></div>
+  </div>
   <div class="foot">
     <span id="stamp">—</span>
     <button id="refresh">刷新</button>
@@ -216,6 +271,12 @@
   var sunriseEl = document.getElementById('sunrise');
   var sunsetEl = document.getElementById('sunset');
   var stampEl = document.getElementById('stamp');
+  var pollenEl = document.getElementById('pollen');
+  var pLvEl = document.getElementById('pLv');
+  var pMsgEl = document.getElementById('pMsg');
+  var pBarsEl = document.getElementById('pBars');
+  var pFromEl = document.getElementById('pFrom');
+  var pAxisEl = document.querySelector('.p-axis');
 
   /* ---------- 天气码 → 中文 ---------- */
   function wx(code) {
@@ -246,6 +307,7 @@
   };
 
   function min2(str) {
+    // "2026-12-08T07:44" -> 464
     if (!str) return null;
     var p = String(str).split('T');
     if (p.length < 2) return null;
@@ -273,6 +335,7 @@
       'linear-gradient(180deg,' + p.a + ' 0%,' + p.b + ' 52%,' + p.c + ' 100%)';
     var isNight = (period === 'night');
     starEl.style.opacity = isNight ? '1' : '0';
+    return isNight;
   }
 
   /* ---------- 日月位置 ---------- */
@@ -287,6 +350,7 @@
       if (p < 0) p = 0;
       if (p > 1) p = 1;
     } else {
+      // 夜里的月亮：从落日后到次日日出
       var from = (set == null ? 1025 : set);
       var to = (rise == null ? 464 : rise) + 1440;
       var mm = m < from ? m + 1440 : m;
@@ -316,6 +380,11 @@
   }
 
   /* ---------- 粒子 ---------- */
+  function seed(el, n, maker) {
+    el.innerHTML = '';
+    for (var i = 0; i < n; i++) el.appendChild(maker(i));
+  }
+
   function initStars() {
     var frag = document.createDocumentFragment();
     for (var i = 0; i < 58; i++) {
@@ -383,6 +452,137 @@
   function applyWeather(kind) {
     rainEl.style.display = (kind === 'rain') ? 'block' : 'none';
     snowEl.style.display = (kind === 'snow') ? 'block' : 'none';
+  }
+
+  /* ---------- 花粉（中国天气网 · 呼和浩特） ---------- */
+  var POLLEN_CITY = 'huhehaote';            // 中国天气网的花粉城市代号
+  var POLLEN_KEY = 'cottage-pollen-hh';
+  var POLLEN_TTL = 30 * 60 * 1000;
+
+  function ymd(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function pollenCache() {
+    try {
+      var raw = sessionStorage.getItem(POLLEN_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.at || !o.list) return null;
+      if (new Date().getTime() - o.at > POLLEN_TTL) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+
+  function pollenFail() {
+    if (!pLvEl) return;
+    pLvEl.textContent = '—';
+    pMsgEl.textContent = '花粉指数没连上';
+    if (pFromEl) pFromEl.textContent = '—';
+  }
+
+  function hexA(hex, a) {
+    var h = String(hex || '').replace('#', '');
+    if (h.length === 3) h = h.charAt(0) + h.charAt(0) + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2);
+    if (h.length !== 6) return 'rgba(255,255,255,' + a + ')';
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+
+  function renderPollen(o) {
+    var list = o.list || [];
+    if (!list.length) { pollenFail(); return; }
+    var last = list[list.length - 1];
+    var c = last.color || '#C4A39F';
+
+    pLvEl.textContent = last.level || '—';
+    pLvEl.style.color = c;
+    pLvEl.style.background = hexA(c, .12);
+    pLvEl.style.borderColor = hexA(c, .40);
+
+    var msg;
+    if (last.levelCode === -1) {
+      var mo = new Date().getMonth() + 1;
+      msg = (mo >= 11 || mo <= 3) ? '这一季不测花粉，鼻子可以歇歇' : '这几天没有监测数据';
+    } else {
+      msg = last.levelMsg || '按级别做点防护';
+    }
+    pMsgEl.textContent = msg;
+    pMsgEl.title = msg;
+
+    // 全天候没有监测数值（冬季整季为「暂无」）就不画图，免得空柱子像坏掉
+    var anyData = false;
+    for (var k = 0; k < list.length; k++) { if (list[k].levelCode >= 1) { anyData = true; break; } }
+    if (!anyData) {
+      pBarsEl.classList.add('flat');
+      if (pAxisEl) pAxisEl.classList.add('hide');
+      return;
+    }
+    pBarsEl.classList.remove('flat');
+    if (pAxisEl) pAxisEl.classList.remove('hide');
+
+    // 柱高对照：未监测最矮，很高顶满
+    var H = { '-1': 6, '0': 6, '1': 28, '2': 44, '3': 60, '4': 78, '5': 100 };
+    pBarsEl.innerHTML = '';
+    for (var i = 0; i < list.length; i++) {
+      var it = list[i];
+      var lc = (it.levelCode === undefined || it.levelCode === null) ? -1 : it.levelCode;
+      var bar = document.createElement('i');
+      bar.style.height = (H[String(lc)] || 6) + '%';
+      if (lc >= 1) {
+        bar.className = 'on' + (i === list.length - 1 ? ' today' : '');
+        bar.style.background = it.color || 'rgba(255,255,255,.45)';
+      } else {
+        bar.className = (i === list.length - 1 ? 'today' : '');
+        bar.style.background = 'rgba(255,255,255,.16)';
+      }
+      bar.title = (it.addTime || '') + ' ' + (it.level || '');
+      var slot = document.createElement('span');
+      slot.className = 'slot';
+      slot.appendChild(bar);
+      pBarsEl.appendChild(slot);
+    }
+    if (list[0].addTime) pFromEl.textContent = list[0].addTime.slice(5).replace('-', '.');
+  }
+
+  function loadPollen(force) {
+    if (!pollenEl) return;
+    if (!force) {
+      var cached = pollenCache();
+      if (cached) { renderPollen(cached); return; }
+    }
+    var now = new Date();
+    var from = new Date(now.getTime() - 6 * 86400000);
+    var url = 'https://graph.weatherdt.com/ty/pollen/v2/hfindex.html?eletype=1&city=' + POLLEN_CITY +
+      '&start=' + ymd(from) + '&end=' + ymd(now) + '&predictFlag=true';
+
+    var done = false;
+    var to = setTimeout(function () { if (!done) { done = true; pollenFail(); } }, 9000);
+
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.timeout = 9000;
+      xhr.onload = function () {
+        if (done) return;
+        done = true; clearTimeout(to);
+        if (xhr.status !== 200) { pollenFail(); return; }
+        try {
+          var j = JSON.parse(xhr.responseText);
+          var today = ymd(new Date());
+          var list = (j.dataList || []).filter(function (x) { return x.addTime && x.addTime <= today; });
+          list.sort(function (a, b) { return a.addTime < b.addTime ? -1 : (a.addTime > b.addTime ? 1 : 0); });
+          var o = { at: new Date().getTime(), list: list };
+          try { sessionStorage.setItem(POLLEN_KEY, JSON.stringify(o)); } catch (e) {}
+          renderPollen(o);
+        } catch (e) { pollenFail(); }
+      };
+      xhr.onerror = xhr.ontimeout = function () {
+        if (done) return;
+        done = true; clearTimeout(to); pollenFail();
+      };
+      xhr.send();
+    } catch (e) { pollenFail(); }
   }
 
   /* ---------- 渲染 ---------- */
@@ -494,19 +694,25 @@
   document.getElementById('refresh').addEventListener('click', function () {
     feelEl.textContent = '正在取天气…';
     load(true);
+    loadPollen(true);
   });
 
+  // 初始化
   initStars();
-  initClouds('few');
   render();
   stamp();
+  cloudPlaceholder();
+  function cloudPlaceholder() { initClouds('few'); }
   load(false);
+  loadPollen(false);
 
+  // 每分钟跟着现实走
   setInterval(function () {
     render();
     stamp();
   }, 30000);
 
+  // 10 分钟抓一次新天气
   setInterval(function () { load(true); }, TTL);
 
 })();
