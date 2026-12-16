@@ -1,0 +1,37 @@
+name: put-news
+
+on:
+  push:
+    paths:
+      - '.github/workflows/put-news.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch news payloads
+        run: |
+          curl -fsSL --retry 3 -o /tmp/news_new.json "https://aka.doubaocdn.com/s/byJ1UDDgGP"
+          curl -fsSL --retry 3 -o /tmp/arch.json "https://aka.doubaocdn.com/s/3VzeG7Fee5"
+          python3 - <<'PY'
+          import json, io
+          out = json.load(open('/tmp/news_new.json', encoding='utf-8'))
+          arch = open('/tmp/arch.json', encoding='utf-8').read()
+          json.loads(arch)
+          io.open('data/news.json', 'w', encoding='utf-8', newline='\n').write(
+              json.dumps(out, ensure_ascii=False, separators=(',', ':')))
+          io.open('data/news/2026-12-16.json', 'w', encoding='utf-8', newline='\n').write(arch)
+          print('news', out['date'], 'items', len(out['items']), 'archive', out['archive'])
+          PY
+      - name: commit
+        run: |
+          ls -l data/news.json data/news/2026-12-16.json
+          git config user.name "cottage-bot"
+          git config user.email "cottage-bot@users.noreply.github.com"
+          git add data/news.json data/news/2026-12-16.json
+          git commit -m "chore(news): 2026-12-17 每日新闻，归档 2026-12-16" || echo nothing-to-do
+          git push
