@@ -72,6 +72,12 @@
     from{transform:scale(.97);opacity:.86}
     to{transform:scale(1.04);opacity:1}
   }
+  /* 白天不点灯，就没有一盏灯在后台占着合成线程 */
+  body:not(.night) .lamp{animation:none}
+  @media (prefers-reduced-motion:reduce){
+    .lamp{animation:none;opacity:.94}
+    .room img{transition:none}
+  }
   .darkmask{
     position:absolute;inset:0;pointer-events:none;opacity:0;
     transition:opacity 1.6s ease;
@@ -286,6 +292,7 @@
   var gateMsg = document.getElementById('gateMsg');
   var btnMusic = document.getElementById('btnMusic');
   var btnLight = document.getElementById('btnLight');
+  var builtSpots = null;
 
   if (document.title !== CFG.title) document.title = CFG.title;
 
@@ -305,6 +312,8 @@
     var host = document.getElementById('spots');
     var list = window.SPOTS || [];
     if (!host || !list.length) return;
+    if (list === builtSpots && host.childElementCount) return; /* 同一份数据只画一次，别连画三遍 */
+    builtSpots = list;
     var h = '';
     for (var i = 0; i < list.length; i++) {
       var s = list[i];
