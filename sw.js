@@ -4,8 +4,8 @@
    - 新闻 / 歌单：先取网络（保证每天新榜是新的），断了才回到上次存的
    - 导航：本地没存也先赛跑一次网络，4.5 秒还回不来就直接用存下的屋子顶上，绝不停在白屏/报错页
    换版就改 V，旧的缓存会自动清掉。 */
-var V = 'hut-v4-20261216-light';
-var CORE = ['./', 'index.html', 'spots.js', 'store.js']; /* 小文件，必须先进；大图不拦路 */
+var V = 'hut-v5-20261216-lite2';
+var CORE = ['./', 'spots.js', 'store.js']; /* 小文件，必须先进；大图不拦路（'./' 就是 index.html，别存两遍） */
 var BIG = /\.(jpg|jpeg|png|webp|gif|ico|mp3|mp4|woff2?)$/i; /* 大件：不重下 */
 
 self.addEventListener('install', function (e) {
@@ -50,7 +50,13 @@ function isFresh(p) {
 function put(req, r) {
   if (r && r.ok && r.type === 'basic') {
     var cp = r.clone();
-    caches.open(V).then(function (c) { c.put(req, cp); });
+    /* 同一个文件只留一份：room.jpg?r=2 这种带参数的请求，按去掉参数的地址存 */
+    var key = req;
+    try {
+      var u = new URL(req.url);
+      if (u.search) key = u.origin + u.pathname;
+    } catch (e) {}
+    caches.open(V).then(function (c) { c.put(key, cp); });
   }
   return r;
 }
@@ -103,7 +109,7 @@ self.addEventListener('fetch', function (e) {
 
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
-      /* 大件（屋子那张 673KB 的照片、图、音频）：有存过就直接给，不再后台重下 */
+      /* 大件（屋子那张 342KB 的照片、图、音频）：有存过就直接给，不再后台重下 */
       if (hit && BIG.test(url.pathname)) return hit;
       var net = fetch(req).then(function (r) { return put(req, r); }).catch(function () {
         return hit || caches.match('./') || caches.match('index.html');
