@@ -1,10 +1,12 @@
 /* 小屋的离线垫子：
-   - 页面和图片：本地优先（有就秒开），后台顺手更新
+   - 页面和图片：本地优先（有就秒开），页面两分钟内不重复回源
+   - 图片/音频这类大件：存过就直接用，绝不再偷偷重下一次
    - 新闻 / 歌单：先取网络（保证每天新榜是新的），断了才回到上次存的
    - 导航：本地没存也先赛跑一次网络，4.5 秒还回不来就直接用存下的屋子顶上，绝不停在白屏/报错页
    换版就改 V，旧的缓存会自动清掉。 */
-var V = 'hut-v3-20261216-pollen';
+var V = 'hut-v4-20261216-light';
 var CORE = ['./', 'index.html', 'spots.js', 'store.js']; /* 小文件，必须先进；大图不拦路 */
+var BIG = /\.(jpg|jpeg|png|webp|gif|ico|mp3|mp4|woff2?)$/i; /* 大件：不重下 */
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
@@ -53,11 +55,15 @@ function put(req, r) {
   return r;
 }
 
-/* 导航（回小屋、点开子页）：本地有就秒给，顺手更新；本地没有就网络+计时赛跑 */
+/* 导航（回小屋、点开子页）：本地有就秒给；两分钟内刚取过的就不再回源，免得每次进门都重下一遍 */
 function nav(req) {
   return caches.match(req, { ignoreSearch: true }).then(function (hit) {
     if (hit) {
-      fetch(req).then(function (r) { put(req, r); }).catch(function () {});
+      var d = hit.headers.get('date');
+      var age = d ? Date.now() - Date.parse(d) : 1e9;
+      if (!(age >= 0 && age < 120000)) {
+        fetch(req).then(function (r) { put(req, r); }).catch(function () {});
+      }
       return hit;
     }
     return Promise.race([
@@ -97,6 +103,8 @@ self.addEventListener('fetch', function (e) {
 
   e.respondWith(
     caches.match(req, { ignoreSearch: true }).then(function (hit) {
+      /* 大件（屋子那张 673KB 的照片、图、音频）：有存过就直接给，不再后台重下 */
+      if (hit && BIG.test(url.pathname)) return hit;
       var net = fetch(req).then(function (r) { return put(req, r); }).catch(function () {
         return hit || caches.match('./') || caches.match('index.html');
       });
