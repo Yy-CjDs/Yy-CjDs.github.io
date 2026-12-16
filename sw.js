@@ -3,7 +3,7 @@
    - 新闻 / 歌单：先取网络（保证每天新榜是新的），断了才回到上次存的
    - 导航：本地没存也先赛跑一次网络，4.5 秒还回不来就直接用存下的屋子顶上，绝不停在白屏/报错页
    换版就改 V，旧的缓存会自动清掉。 */
-var V = 'hut-v2-20261216';
+var V = 'hut-v3-20261216-pollen';
 var CORE = ['./', 'index.html', 'spots.js', 'store.js']; /* 小文件，必须先进；大图不拦路 */
 
 self.addEventListener('install', function (e) {
