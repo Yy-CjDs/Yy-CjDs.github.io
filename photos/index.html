@@ -63,6 +63,29 @@
     font-style:normal;box-shadow:0 2px 8px rgba(0,0,0,.4);display:none;
   }
   .ph .cn.on{display:block}
+  .ph .del{
+    position:absolute;top:7px;left:7px;z-index:2;
+    width:22px;height:22px;border-radius:999px;
+    background:rgba(20,13,8,.58);color:#ffd0a0;
+    border:1px solid rgba(255,206,140,.4);
+    font-size:13px;line-height:21px;text-align:center;font-style:normal;
+    opacity:.78;transition:opacity .25s ease,background .25s ease,color .25s ease;
+  }
+  .ph .del:hover{opacity:1;background:rgba(148,44,32,.8);color:#ffe6d4}
+
+  .add{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    aspect-ratio:4/5;border:1px dashed rgba(255,206,140,.26);border-radius:6px;
+    background:rgba(255,214,150,.02);color:#8d7b69;cursor:pointer;
+    font-size:12px;letter-spacing:.16em;
+    transition:color .3s,border-color .3s,background .3s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .add b{font-size:24px;font-weight:300;line-height:1;color:#b49468;transition:color .3s}
+  .add:hover{color:#ffd88a;border-color:rgba(255,206,140,.5);background:rgba(255,214,150,.05)}
+  .add:hover b{color:#ffd88a}
+  .add:disabled{opacity:.55;cursor:default}
+  .pick{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
 
   .viewer{
     position:fixed;inset:0;z-index:30;display:none;
@@ -93,12 +116,20 @@
     display:flex;flex-direction:column;gap:7px;
   }
   .vitem{
+    position:relative;
     font-size:12.5px;line-height:1.75;color:#d9cbb8;letter-spacing:.03em;
-    padding:8px 11px;border-radius:10px;background:rgba(255,222,170,.055);
+    padding:8px 32px 8px 11px;border-radius:10px;background:rgba(255,222,170,.055);
     border-left:2px solid rgba(255,206,140,.45);
   }
   .vitem b{font-weight:600;color:#ffd99b;margin-right:6px;letter-spacing:.08em}
   .vitem span{display:block;margin-top:3px;font-size:10px;color:#7e6f5e;letter-spacing:.06em}
+  .vdel{
+    position:absolute;right:6px;top:6px;width:20px;height:20px;border-radius:999px;
+    font-style:normal;font-size:12px;line-height:18px;text-align:center;
+    color:#8d7b69;border:1px solid rgba(255,240,210,.16);background:rgba(255,240,210,.05);
+    cursor:pointer;opacity:.78;
+  }
+  .vdel:hover{color:#ffb49a;border-color:rgba(255,140,110,.5);opacity:1}
   .vempty{font-size:11.5px;color:#6f6252;letter-spacing:.1em;padding:6px 2px}
   .vform{display:flex;gap:8px;margin-top:11px}
   .vform input{
@@ -122,6 +153,18 @@
     background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);
     font-size:12.5px;line-height:1.95;color:#b8a596;letter-spacing:.04em;
   }
+  .restore{
+    display:none;margin-top:16px;font-size:11.5px;color:#7f6f5e;letter-spacing:.1em;cursor:pointer;
+  }
+  .restore:hover{color:#c9a97a}
+  .toast{
+    position:fixed;left:50%;bottom:26px;z-index:40;
+    padding:9px 16px;border-radius:999px;font-size:12px;letter-spacing:.06em;
+    color:#ffe9c4;background:rgba(38,26,18,.94);border:1px solid rgba(255,206,140,.28);
+    opacity:0;pointer-events:none;transform:translateX(-50%) translateY(8px);
+    transition:opacity .35s ease,transform .35s ease;
+  }
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
   @media(max-width:560px){
     .wall{grid-template-columns:repeat(2,1fr);gap:12px}
     h1{font-size:24px}
@@ -137,18 +180,14 @@
   <h1>照片墙</h1>
   <p class="lead">六张画，六件我们常做的事。点开一张，可以在下面写两句话。</p>
 
-  <div class="wall" id="wall">
-    <button class="ph" data-id="p1" data-name="一起吃火锅" data-src="p1.jpg"><img src="p1.jpg" alt="一起吃火锅" loading="lazy" decoding="async"><figcaption>一起吃火锅<em>01</em></figcaption><i class="cn" data-cn="p1"></i></button>
-    <button class="ph" data-id="p2" data-name="一起看电影" data-src="p2.jpg"><img src="p2.jpg" alt="一起看电影" loading="lazy" decoding="async"><figcaption>一起看电影<em>02</em></figcaption><i class="cn" data-cn="p2"></i></button>
-    <button class="ph" data-id="p3" data-name="一起做饭" data-src="p3.jpg"><img src="p3.jpg" alt="一起做饭" loading="lazy" decoding="async"><figcaption>一起做饭<em>03</em></figcaption><i class="cn" data-cn="p3"></i></button>
-    <button class="ph" data-id="p4" data-name="一起逛超市" data-src="p4.jpg"><img src="p4.jpg" alt="一起逛超市" loading="lazy" decoding="async"><figcaption>一起逛超市<em>04</em></figcaption><i class="cn" data-cn="p4"></i></button>
-    <button class="ph" data-id="p5" data-name="窝在沙发" data-src="p5.jpg"><img src="p5.jpg" alt="窝在沙发" loading="lazy" decoding="async"><figcaption>窝在沙发<em>05</em></figcaption><i class="cn" data-cn="p5"></i></button>
-    <button class="ph" data-id="p6" data-name="一起散步" data-src="p6.jpg"><img src="p6.jpg" alt="一起散步" loading="lazy" decoding="async"><figcaption>一起散步<em>06</em></figcaption><i class="cn" data-cn="p6"></i></button>
-  </div>
+  <div class="wall" id="wall"></div>
+  <input class="pick" id="picker" type="file" accept="image/*" multiple>
 
   <div class="note">
-    点开任一张，下面能写留言，两个人写在同一张图上。换一台手机也能看到——正在接云端。
+    点开任一张，下面能写留言，两个人写在同一张图上，换台手机也在；留言右下角的 × 删那一句，照片左上角的 × 删整张（连留言一起）。
+    <br>你自己「加一张」导入的照片存在这台设备里，换设备不会跟着走。
   </div>
+  <p class="restore" id="restore">恢复默认的六张</p>
 </div>
 
 <div class="viewer" id="viewer">
@@ -167,11 +206,22 @@
   </div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script src="../store.js"></script>
 <script>
 (function () {
   'use strict';
   var S = window.RoomStore;
+  var BASE = [
+    ['p1', '一起吃火锅'], ['p2', '一起看电影'], ['p3', '一起做饭'],
+    ['p4', '一起逛超市'], ['p5', '窝在沙发'], ['p6', '一起散步']
+  ];
+  var MAX = 18;                 /* 墙上最多几张 */
+  var LIMIT = 132000;           /* 单张 dataURL 的字符预算，约 95KB */
+  var ADD_KEY = 'ph_add';       /* 导入的照片：只存本机，不走云端 */
+  var wall = document.getElementById('wall');
+  var picker = document.getElementById('picker');
   var viewer = document.getElementById('viewer');
   var viewerImg = document.getElementById('viewerImg');
   var vTitle = document.getElementById('vTitle');
@@ -179,6 +229,7 @@
   var vForm = document.getElementById('vForm');
   var vInput = document.getElementById('vInput');
   var vWho = document.getElementById('vWho');
+  var restoreEl = document.getElementById('restore');
   var cur = null;
   var who = S.get('photo_who', '我');
 
@@ -187,15 +238,59 @@
       return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
     });
   }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function keyOf(id) { return 'phc_' + id; }
-  function getList(id) {
-    var a = S.get(keyOf(id), []);
-    return Object.prototype.toString.call(a) === '[object Array]' ? a : [];
-  }
+  function arrOf(v) { return Object.prototype.toString.call(v) === '[object Array]' ? v : []; }
+  function getList(id) { return arrOf(S.get(keyOf(id), [])); }
   function when(ts) {
     var d = new Date(ts);
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  var toastEl = document.getElementById('toast'), toastTimer = 0;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2400);
+  }
+
+  /* 导入的照片：裸 localStorage，刻意不进 RoomStore，免得整串图片进云端队列 */
+  function loadAdd() {
+    try {
+      var a = JSON.parse(localStorage.getItem(ADD_KEY) || '[]');
+      return arrOf(a).filter(function (x) { return x && x.id && x.d; });
+    } catch (e) { return []; }
+  }
+  function saveAdd(arr) {
+    try { localStorage.setItem(ADD_KEY, JSON.stringify(arr)); return true; }
+    catch (e) { toast('这台设备存不下了，先删几张再加'); return false; }
+  }
+
+  function list() {
+    var del = arrOf(S.get('px_del', []));
+    var out = [], i;
+    for (i = 0; i < BASE.length; i++) {
+      if (del.indexOf(BASE[i][0]) < 0) {
+        out.push({ id: BASE[i][0], name: BASE[i][1], src: BASE[i][0] + '.jpg', kind: 'base' });
+      }
+    }
+    var add = loadAdd();
+    for (i = 0; i < add.length; i++) {
+      out.push({ id: add[i].id, name: add[i].name || '新照片', src: '@' + add[i].id, kind: 'add' });
+    }
+    return out;
+  }
+  function findItem(id) {
+    var all = list();
+    for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+    return null;
+  }
+  function realSrc(it) {
+    if (it.src.charAt(0) !== '@') return it.src;
+    var add = loadAdd();
+    for (var i = 0; i < add.length; i++) if (add[i].id === it.id) return add[i].d;
+    return '';
   }
 
   function paintBadges() {
@@ -208,25 +303,59 @@
     }
   }
 
-  function paintList() {
-    if (!cur) return;
-    var arr = getList(cur.id);
-    if (!arr.length) {
-      vList.innerHTML = '<div class="vempty">还没有留言，第一句留给你</div>';
-      return;
+  function render() {
+    var items = list(), h = '', i;
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      h += '<button class="ph" type="button" data-id="' + esc(it.id) + '" data-name="' + esc(it.name) + '" data-src="' + esc(it.src) + '">' +
+        '<img src="' + esc(realSrc(it)) + '" alt="' + esc(it.name) + '" loading="lazy" decoding="async">' +
+        '<figcaption>' + esc(it.name) + '<em>' + pad2(i + 1) + '</em></figcaption>' +
+        '<i class="cn" data-cn="' + esc(it.id) + '"></i>' +
+        '<i class="del" data-del="' + esc(it.id) + '" title="删掉这张">×</i>' +
+        '</button>';
     }
-    var h = '';
-    for (var i = arr.length - 1; i >= 0; i--) {
-      var c = arr[i];
-      h += '<div class="vitem"><b>' + esc(c.who || '我') + '</b>' + esc(c.text) +
-        '<span>' + when(c.at || Date.now()) + '</span></div>';
+    if (items.length < MAX) {
+      h += '<button class="add" id="addBtn" type="button"><b>＋</b>加一张</button>';
     }
-    vList.innerHTML = h;
+    wall.innerHTML = h;
+    paintBadges();
+    paintRestore();
+  }
+
+  function paintRestore() {
+    restoreEl.style.display = arrOf(S.get('px_del', [])).length ? 'block' : 'none';
+  }
+
+  wall.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.id === 'addBtn') { picker.click(); return; }
+    var d = t && t.closest ? t.closest('.del') : null;
+    if (d) { e.preventDefault(); delPhoto(d.getAttribute('data-del')); return; }
+    var b = t && t.closest ? t.closest('.ph') : null;
+    if (b) { e.preventDefault(); open(b); }
+  });
+
+  function delPhoto(id) {
+    var it = findItem(id);
+    if (!it) return;
+    if (!window.confirm('删掉「' + it.name + '」？\n这张下面的留言也会一起清掉。')) return;
+    S.set(keyOf(id), []);                       /* 写空数组：时间更新，云端的旧留言合并时会被盖掉 */
+    if (it.kind === 'base') {
+      var del = arrOf(S.get('px_del', []));
+      if (del.indexOf(id) < 0) del.push(id);
+      S.set('px_del', del);
+    } else {
+      saveAdd(loadAdd().filter(function (a) { return a.id !== id; }));
+    }
+    if (cur && cur.id === id) close();
+    render();
   }
 
   function open(btn) {
-    cur = { id: btn.getAttribute('data-id'), name: btn.getAttribute('data-name') };
-    viewerImg.src = btn.getAttribute('data-src');
+    var id = btn.getAttribute('data-id');
+    var it = findItem(id);
+    cur = { id: id, name: btn.getAttribute('data-name') };
+    viewerImg.src = it ? realSrc(it) : '';
     vTitle.textContent = cur.name;
     vWho.textContent = who;
     vInput.value = '';
@@ -235,11 +364,20 @@
     vList.scrollTop = vList.scrollHeight;
   }
 
-  var phs = document.querySelectorAll('.ph');
-  for (var i = 0; i < phs.length; i++) {
-    (function (el) {
-      el.addEventListener('click', function (e) { e.preventDefault(); open(el); });
-    })(phs[i]);
+  function paintList() {
+    if (!cur) return;
+    var arr = getList(cur.id), h = '', i, c;
+    if (!arr.length) {
+      vList.innerHTML = '<div class="vempty">还没有留言，第一句留给你</div>';
+      return;
+    }
+    for (i = arr.length - 1; i >= 0; i--) {
+      c = arr[i];
+      h += '<div class="vitem"><b>' + esc(c.who || '我') + '</b>' + esc(c.text) +
+        '<span>' + when(c.at || Date.now()) + '</span>' +
+        '<i class="vdel" data-at="' + (c.at || 0) + '" title="删掉这句">×</i></div>';
+    }
+    vList.innerHTML = h;
   }
 
   function close() {
@@ -248,6 +386,18 @@
     cur = null;
     paintBadges();
   }
+
+  vList.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.vdel') : null;
+    if (!b || !cur) return;
+    var at = +b.getAttribute('data-at');
+    if (!window.confirm('删掉这句留言？')) return;
+    var arr = getList(cur.id).filter(function (c) { return (c.at || 0) !== at; });
+    S.set(keyOf(cur.id), arr);
+    paintList();
+    paintBadges();
+  });
+
   document.getElementById('vClose').addEventListener('click', close);
   viewer.addEventListener('click', function (e) { if (e.target === viewer) close(); });
   document.querySelector('.vpanel').addEventListener('click', function (e) { e.stopPropagation(); });
@@ -270,7 +420,84 @@
     vList.scrollTop = vList.scrollHeight;
   });
 
-  paintBadges();
+  /* —— 导入 —— */
+  function cleanName(n) {
+    n = String(n || '').replace(/\.[^.]+$/, '').replace(/[\s_]+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (!n || /^(img|dsc|mvimg|pxl|mmexport|wechat|微信图片|截屏|截图|screenshot)/i.test(n)) n = '新照片';
+    return n.slice(0, 12);
+  }
+
+  function shrink(file, cb, done) {
+    if (!file || !/^image\//.test(file.type || '')) { toast('只认图片文件'); done(); return; }
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var d = '';
+      try {
+        var W = img.naturalWidth, H = img.naturalHeight;
+        if (!W || !H) throw 0;
+        var k = Math.min(1, 1080 / Math.max(W, H));
+        var cw = Math.max(1, Math.round(W * k)), ch = Math.max(1, Math.round(H * k));
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var cx = cv.getContext('2d');
+        cx.fillStyle = '#1b1210'; cx.fillRect(0, 0, cw, ch);
+        cx.drawImage(img, 0, 0, cw, ch);
+        var q = 0.82;
+        d = cv.toDataURL('image/jpeg', q);
+        while (d.length > LIMIT && q > 0.4) { q -= 0.06; d = cv.toDataURL('image/jpeg', q); }
+      } catch (err) { d = ''; }
+      URL.revokeObjectURL(url);
+      if (!d) toast('这张图读不了，换一张试试');
+      else cb(d);
+      done();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); toast('这张图读不了，换一张试试'); done(); };
+    img.src = url;
+  }
+
+  picker.addEventListener('change', function () {
+    var files = Array.prototype.slice.call(picker.files || []);
+    if (!files.length) return;
+    var room = MAX - list().length;
+    if (room <= 0) { toast('墙上最多 ' + MAX + ' 张，先删几张'); picker.value = ''; return; }
+    var queue = files.slice(0, room), done = 0, added = 0;
+    var btn = document.getElementById('addBtn');
+    function tick() {
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<b>…</b>' + (queue.length > 1 ? (done + '/' + queue.length) : '处理中');
+      }
+    }
+    function step() {
+      if (done >= queue.length) {
+        picker.value = '';
+        render();
+        toast(added ? ('加上了 ' + added + ' 张') : '没有能读的图');
+        return;
+      }
+      var f = queue[done];
+      done++;
+      tick();
+      shrink(f, function (d) {
+        var arr = loadAdd();
+        arr.push({
+          id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          name: cleanName(f.name), d: d, at: Date.now()
+        });
+        if (saveAdd(arr)) added++;
+      }, step);
+    }
+    step();
+  });
+
+  restoreEl.addEventListener('click', function () {
+    if (!window.confirm('把默认的六张恢复回来？')) return;
+    S.set('px_del', []);
+    render();
+  });
+
+  render();
+  S.sync('px_', function () { render(); });
   S.sync('phc_', paintBadges);
 })();
 </script>
