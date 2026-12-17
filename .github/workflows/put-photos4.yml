@@ -1,0 +1,31 @@
+name: put-photos4
+on:
+  push:
+    paths:
+      - .github/workflows/put-photos4.yml
+permissions:
+  contents: write
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        run: |
+          set -e
+          curl -fsSL --retry 3 -A "Mozilla/5.0" -o photos/index.html "https://aka.doubaocdn.com/s/gmdmMCCbPz"
+          s=$(stat -c%s photos/index.html)
+          echo "size=$s"
+          [ "$s" -gt 15000 ] || exit 1
+          grep -q '加一张' photos/index.html || exit 1
+          grep -q 'ph_add' photos/index.html || exit 1
+          grep -q 'class="del"' photos/index.html || exit 1
+          sha256sum photos/index.html
+      - name: commit
+        run: |
+          set -e
+          git config user.name "cottage-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add photos/index.html
+          git commit -m "照片墙：加导入、删照片、删留言"
+          git push
