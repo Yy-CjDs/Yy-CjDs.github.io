@@ -157,6 +157,42 @@
     display:none;margin-top:16px;font-size:11.5px;color:#7f6f5e;letter-spacing:.1em;cursor:pointer;
   }
   .restore:hover{color:#c9a97a}
+  .gate{
+    position:fixed;inset:0;z-index:50;display:none;
+    align-items:center;justify-content:center;padding:22px;
+    background:rgba(8,5,3,.84);
+  }
+  .gate.on{display:flex}
+  .gcard{
+    width:100%;max-width:320px;padding:20px 18px 14px;border-radius:14px;
+    background:linear-gradient(180deg,#241a13,#19110c);
+    border:1px solid rgba(255,206,140,.24);
+    box-shadow:0 24px 60px rgba(0,0,0,.7);
+  }
+  .gtitle{
+    font-size:13.5px;letter-spacing:.12em;color:#ffe3b6;
+    font-family:"Songti SC","SimSun",Georgia,serif;
+  }
+  .gmsg{margin-top:9px;font-size:12px;line-height:1.85;color:#b8a596;letter-spacing:.03em}
+  .gform{display:flex;gap:8px;margin-top:14px}
+  .gform input{
+    flex:1;min-width:0;padding:10px 12px;border-radius:11px;font-size:14px;
+    letter-spacing:.16em;color:#f6ecdc;background:rgba(255,240,210,.06);
+    border:1px solid rgba(255,240,210,.16);outline:none;-webkit-appearance:none;
+  }
+  .gform input:focus{border-color:rgba(255,196,116,.55)}
+  .gform button{
+    flex:none;padding:0 15px;border-radius:11px;cursor:pointer;
+    font-size:12.5px;letter-spacing:.1em;color:#ffe9c4;
+    background:rgba(255,196,116,.16);border:1px solid rgba(255,196,116,.45);
+  }
+  .gtip{margin-top:8px;font-size:11px;line-height:1.6;color:#d98d72;letter-spacing:.06em;min-height:15px}
+  .gcancel{
+    display:block;width:100%;margin-top:6px;padding:7px 0;background:none;border:0;
+    cursor:pointer;font-size:11.5px;color:#8d7b69;letter-spacing:.14em;
+  }
+  .gcancel:hover{color:#c9a97a}
+
   .toast{
     position:fixed;left:50%;bottom:26px;z-index:40;
     padding:9px 16px;border-radius:999px;font-size:12px;letter-spacing:.06em;
@@ -184,7 +220,7 @@
   <input class="pick" id="picker" type="file" accept="image/*" multiple>
 
   <div class="note">
-    点开任一张，下面能写留言，两个人写在同一张图上，换台手机也在；留言右下角的 × 删那一句，照片左上角的 × 删整张（连留言一起）。
+    点开任一张，下面能写留言，两个人写在同一张图上，换台手机也在。留言右上角的 × 删那一句，照片左上角的 × 删整张（连留言一起）；不管删哪个，都要先输删除密码。
     <br>你自己「加一张」导入的照片存在这台设备里，换设备不会跟着走。
   </div>
   <p class="restore" id="restore">恢复默认的六张</p>
@@ -203,6 +239,19 @@
       <input id="vInput" type="text" maxlength="80" placeholder="写一句关于这张的话">
       <button type="submit">写下</button>
     </form>
+  </div>
+</div>
+
+<div class="gate" id="gate">
+  <div class="gcard">
+    <div class="gtitle">删之前，输一下密码</div>
+    <div class="gmsg" id="gMsg"></div>
+    <form class="gform" id="gForm" autocomplete="off">
+      <input id="gPass" type="password" inputmode="numeric" maxlength="12" placeholder="删除密码">
+      <button type="submit">确定</button>
+    </form>
+    <div class="gtip" id="gTip"></div>
+    <button class="gcancel" id="gCancel" type="button">算了，不删了</button>
   </div>
 </div>
 
@@ -254,6 +303,51 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.classList.remove('on'); }, 2400);
   }
+
+  /* —— 删除密码门：本页内输对一次，删几张都不用再输；关掉页面再进要重输 —— */
+  var PASS = '20261201';
+  var unlocked = false;
+  var gate = document.getElementById('gate');
+  var gMsg = document.getElementById('gMsg');
+  var gForm = document.getElementById('gForm');
+  var gPass = document.getElementById('gPass');
+  var gTip = document.getElementById('gTip');
+  var gCancel = document.getElementById('gCancel');
+  var gateCb = null;
+
+  function guard(msg, cb) {
+    if (unlocked) { cb(true); return; }
+    gMsg.textContent = msg;
+    gTip.textContent = '';
+    gPass.value = '';
+    gateCb = cb;
+    gate.classList.add('on');
+    setTimeout(function () { try { gPass.focus(); } catch (e) {} }, 60);
+  }
+  function shutGate(ok) {
+    gate.classList.remove('on');
+    var cb = gateCb;
+    gateCb = null;
+    gPass.value = '';
+    gTip.textContent = '';
+    if (cb) cb(ok);
+  }
+  gForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if ((gPass.value || '').replace(/\s+/g, '') === PASS) {
+      unlocked = true;
+      shutGate(true);
+    } else {
+      gTip.textContent = '密码不对，再想想';
+      gPass.value = '';
+      gPass.focus();
+    }
+  });
+  gCancel.addEventListener('click', function () { shutGate(false); });
+  gate.addEventListener('click', function (e) { if (e.target === gate) shutGate(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && gateCb) shutGate(false);
+  });
 
   /* 导入的照片：裸 localStorage，刻意不进 RoomStore，免得整串图片进云端队列 */
   function loadAdd() {
@@ -338,17 +432,19 @@
   function delPhoto(id) {
     var it = findItem(id);
     if (!it) return;
-    if (!window.confirm('删掉「' + it.name + '」？\n这张下面的留言也会一起清掉。')) return;
-    S.set(keyOf(id), []);                       /* 写空数组：时间更新，云端的旧留言合并时会被盖掉 */
-    if (it.kind === 'base') {
-      var del = arrOf(S.get('px_del', []));
-      if (del.indexOf(id) < 0) del.push(id);
-      S.set('px_del', del);
-    } else {
-      saveAdd(loadAdd().filter(function (a) { return a.id !== id; }));
-    }
-    if (cur && cur.id === id) close();
-    render();
+    guard('删掉「' + it.name + '」？这张下面的留言也会一起清掉。', function (ok) {
+      if (!ok) return;
+      S.set(keyOf(id), []);                     /* 写空数组：时间更新，云端的旧留言合并时会被盖掉 */
+      if (it.kind === 'base') {
+        var del = arrOf(S.get('px_del', []));
+        if (del.indexOf(id) < 0) del.push(id);
+        S.set('px_del', del);
+      } else {
+        saveAdd(loadAdd().filter(function (a) { return a.id !== id; }));
+      }
+      if (cur && cur.id === id) close();
+      render();
+    });
   }
 
   function open(btn) {
@@ -390,12 +486,14 @@
   vList.addEventListener('click', function (e) {
     var b = e.target && e.target.closest ? e.target.closest('.vdel') : null;
     if (!b || !cur) return;
-    var at = +b.getAttribute('data-at');
-    if (!window.confirm('删掉这句留言？')) return;
-    var arr = getList(cur.id).filter(function (c) { return (c.at || 0) !== at; });
-    S.set(keyOf(cur.id), arr);
-    paintList();
-    paintBadges();
+    var at = +b.getAttribute('data-at'), pid = cur.id;
+    guard('删掉这句留言？', function (ok) {
+      if (!ok) return;
+      var arr = getList(pid).filter(function (c) { return (c.at || 0) !== at; });
+      S.set(keyOf(pid), arr);
+      paintList();
+      paintBadges();
+    });
   });
 
   document.getElementById('vClose').addEventListener('click', close);
@@ -491,9 +589,11 @@
   });
 
   restoreEl.addEventListener('click', function () {
-    if (!window.confirm('把默认的六张恢复回来？')) return;
-    S.set('px_del', []);
-    render();
+    guard('把默认的六张恢复回来？', function (ok) {
+      if (!ok) return;
+      S.set('px_del', []);
+      render();
+    });
   });
 
   render();
