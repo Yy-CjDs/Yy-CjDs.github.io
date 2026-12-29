@@ -1,0 +1,33 @@
+name: put-letters-pw
+on:
+  push:
+    paths:
+      - '.github/workflows/put-letters-pw.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch and verify
+        run: |
+          curl -fsSL -o /tmp/l.html "https://aka.doubaocdn.com/s/5XqVoKhRYI"
+          ls -l /tmp/l.html
+          s=$(sha256sum /tmp/l.html | cut -d' ' -f1)
+          echo "sha=$s"
+          test "$(stat -c%s /tmp/l.html)" = "19588" || exit 1
+          test "$s" = "01ca078d3ec9c0a5b78a7538831ad416eba808aab6456b487c4b569cccd85d28" || exit 1
+          grep -q "gForm" /tmp/l.html || exit 1
+          grep -q "输一下密码" /tmp/l.html || exit 1
+          grep -q "20261201" /tmp/l.html || exit 1
+          cp /tmp/l.html letters/index.html
+      - name: commit
+        run: |
+          git config user.name "put-bot"
+          git config user.email "put-bot@users.noreply.github.com"
+          git add letters/index.html
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "letters: delete whole day needs password"
+          git push
