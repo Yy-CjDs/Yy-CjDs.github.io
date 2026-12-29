@@ -50,6 +50,18 @@
   .tools button{padding:9px 16px;border-radius:999px;cursor:pointer;background:rgba(255,214,150,.08);border:1px solid rgba(255,206,140,.22);color:#e5d2b4;font-size:12px;letter-spacing:.12em;transition:.25s}
   .tools button:hover{background:rgba(255,214,150,.18);color:#ffe2b0}
   .note2{margin-top:26px;padding:15px 17px;border-radius:12px;background:rgba(255,214,150,.05);border:1px solid rgba(255,206,140,.12);font-size:12px;line-height:1.9;color:#a89585;letter-spacing:.04em}
+  .gate{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(6,4,3,.72)}
+  .gate[hidden]{display:none}
+  .gcard{width:100%;max-width:330px;border-radius:16px;padding:22px 20px 16px;background:linear-gradient(160deg,#241a15,#1a1210);border:1px solid rgba(255,206,140,.22);box-shadow:0 24px 60px -20px rgba(0,0,0,.9)}
+  .gtitle{font-family:"Songti SC","SimSun",Georgia,serif;font-size:16px;letter-spacing:.12em;color:#ffd88a}
+  .gmsg{margin-top:10px;font-size:12.5px;line-height:1.8;color:#c2ae9d;letter-spacing:.04em}
+  .gform{display:flex;gap:8px;margin-top:14px}
+  .gform input{flex:1;min-width:0;padding:10px 12px;border-radius:9px;border:1px solid rgba(255,206,140,.2);background:rgba(0,0,0,.28);color:#f0e2d0;font-size:14px;letter-spacing:.18em;outline:none}
+  .gform input:focus{border-color:rgba(255,206,140,.5)}
+  .gform button{padding:10px 16px;border-radius:9px;border:0;cursor:pointer;background:linear-gradient(140deg,#ffd88a,#eda244);color:#241a10;font-size:13px;font-weight:600;letter-spacing:.08em}
+  .gtip{margin-top:8px;min-height:14px;font-size:11.5px;letter-spacing:.06em;color:#e0836d}
+  .gcancel{display:block;width:100%;margin-top:12px;padding:9px;border:0;border-radius:9px;background:rgba(255,214,150,.07);color:#c9b6a4;font-size:12px;letter-spacing:.12em;cursor:pointer}
+  .gcancel:hover{background:rgba(255,214,150,.14);color:#ffe2b0}
   @media(max-width:560px){h1{font-size:23px}.sheet{padding:18px 16px 18px 38px}.sheet::before{left:26px}#note{min-height:260px;font-size:15px}}
 </style>
 </head>
@@ -92,7 +104,20 @@
   </div>
 
   <div class="note2" id="note2">
-    在这台设备上第一次打开时，它会先把云端的几天取回来（几秒），取回来之前纸是不能写的，以免把云端的内容盖成空白。之后每写一句都会自动存本机并传到云端。
+    在这台设备上第一次打开时，它会先把云端的几天取回来（几秒），取回来之前纸是不能写的，以免把云端的内容盖成空白。之后每写一句都会自动存本机并传到云端。写过的日子后面那个 × 是删掉一整天，删之前要输删除密码，输对了这一页里就不用再输。
+  </div>
+</div>
+
+<div class="gate" id="gate" hidden>
+  <div class="gcard">
+    <div class="gtitle">删之前，输一下密码</div>
+    <div class="gmsg" id="gMsg">删掉这一天的记录？</div>
+    <form class="gform" id="gForm" autocomplete="off">
+      <input id="gPass" type="password" inputmode="numeric" autocomplete="off" placeholder="删除密码">
+      <button type="submit">确定</button>
+    </form>
+    <div class="gtip" id="gTip"></div>
+    <button class="gcancel" id="gCancel" type="button">算了，不删了</button>
   </div>
 </div>
 
@@ -117,6 +142,51 @@
   var nextBtn = document.getElementById('next');
   var cloudEl = document.getElementById('cloudTip');
   var note2El = document.getElementById('note2');
+
+  // 删除密码门：一整天一整天地删，删之前要输密码；同一页里输对一次后不再问
+  var PASS = '20261201';
+  var unlocked = false;
+  var gateEl = document.getElementById('gate');
+  var gMsg = document.getElementById('gMsg');
+  var gForm = document.getElementById('gForm');
+  var gPass = document.getElementById('gPass');
+  var gTip = document.getElementById('gTip');
+  var gCancel = document.getElementById('gCancel');
+  var gateCb = null;
+
+  function openGate(msg, cb) {
+    gateCb = cb;
+    gMsg.textContent = msg;
+    gTip.textContent = '';
+    gPass.value = '';
+    gateEl.hidden = false;
+    setTimeout(function () { try { gPass.focus(); } catch (e) {} }, 60);
+  }
+  function shutGate(ok) {
+    var cb = gateCb;
+    gateCb = null;
+    gateEl.hidden = true;
+    gPass.value = '';
+    gTip.textContent = '';
+    if (ok && cb) cb();
+  }
+  function guard(msg, cb) {
+    if (unlocked) { cb(); return; }
+    openGate(msg, cb);
+  }
+  gForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = (gPass.value || '').replace(/\s/g, '');
+    if (v === PASS) { unlocked = true; shutGate(true); return; }
+    gTip.textContent = '密码不对，再想想';
+    gPass.value = '';
+    try { gPass.focus(); } catch (e) {}
+  });
+  gCancel.addEventListener('click', function () { shutGate(false); });
+  gateEl.addEventListener('click', function (e) { if (e.target === gateEl) shutGate(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && gateEl && !gateEl.hidden) shutGate(false);
+  });
 
   var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   var ready = false;
@@ -316,10 +386,11 @@
     var del = e.target.getAttribute && e.target.getAttribute('data-del');
     if (del) {
       e.stopPropagation();
-      if (!window.confirm('删掉 ' + del + ' 这一天？')) return;
-      setRaw(del, '');
-      if (key(cur) === del) { noteEl.value = ''; baseline = ''; updateCount(); }
-      renderHist();
+      guard('删掉 ' + del + ' 这一天的记录？', function () {
+        setRaw(del, '');
+        if (key(cur) === del) { noteEl.value = ''; baseline = ''; updateCount(); }
+        renderHist();
+      });
       return;
     }
     var row = e.target;
