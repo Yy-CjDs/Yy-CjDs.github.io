@@ -1,0 +1,40 @@
+name: put-daily30
+on:
+  push:
+    paths:
+      - '.github/workflows/put-daily30.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch and verify
+        run: |
+          set -e
+          curl -fsSL -o /tmp/lib.js "https://aka.doubaocdn.com/s/FULHYKzR3O"
+          curl -fsSL -o /tmp/news.json "https://aka.doubaocdn.com/s/jPFcd18tcH"
+          curl -fsSL -o /tmp/arch.json "https://aka.doubaocdn.com/s/hFZ642MfAL"
+          ls -l /tmp/lib.js /tmp/news.json /tmp/arch.json
+          test "$(stat -c%s /tmp/lib.js)" = "6100"
+          test "$(sha256sum /tmp/lib.js | cut -d' ' -f1)" = "ff467268981f9292eb5768a810a1f72c22aea351d0a18ca26c68afdafcfae434"
+          test "$(stat -c%s /tmp/news.json)" = "2433"
+          test "$(sha256sum /tmp/news.json | cut -d' ' -f1)" = "f8f3756f253d37e3c358322709e2f6acf631bf54f41f595c92c4591bcb6de205"
+          test "$(stat -c%s /tmp/arch.json)" = "2258"
+          test "$(sha256sum /tmp/arch.json | cut -d' ' -f1)" = "e8d31d982b3f07ce1ac4668c95049668b363dcf889f4dc3b67ab890f910f7e4e"
+          grep -q '"date":"2026-12-29"' /tmp/arch.json
+          grep -q '"date":"2026-12-30"' /tmp/news.json
+          grep -q 'var RAW=' /tmp/lib.js
+          cp /tmp/lib.js music/lib.js
+          cp /tmp/arch.json data/news/2026-12-29.json
+          cp /tmp/news.json data/news.json
+      - name: commit
+        run: |
+          git config user.name "put-bot"
+          git config user.email "put-bot@users.noreply.github.com"
+          git add music/lib.js data/news.json data/news/2026-12-29.json
+          git diff --cached --quiet && echo "no change" && exit 0
+          git commit -m "daily: refresh music lib and news 2026-12-30"
+          git push
