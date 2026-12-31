@@ -1,0 +1,43 @@
+name: put-daily0101
+on:
+  push:
+    paths:
+      - '.github/workflows/put-daily0101.yml'
+permissions:
+  contents: write
+jobs:
+  put:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch and verify
+        env:
+          UA: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+        run: |
+          set -euo pipefail
+          curl -sSL -A "$UA" --retry 3 --retry-delay 2 -o /tmp/lib.js https://aka.doubaocdn.com/s/dnLfuROPUA
+          curl -sSL -A "$UA" --retry 3 --retry-delay 2 -o /tmp/news.json https://aka.doubaocdn.com/s/iIg3I1kPdB
+          curl -sSL -A "$UA" --retry 3 --retry-delay 2 -o /tmp/arch.json https://aka.doubaocdn.com/s/ccx7nu7wre
+          stat -c '%n %s' /tmp/lib.js /tmp/news.json /tmp/arch.json
+          sha256sum /tmp/lib.js /tmp/news.json /tmp/arch.json
+          test "$(stat -c %s /tmp/lib.js)" = "6187"
+          test "$(stat -c %s /tmp/news.json)" = "2334"
+          test "$(stat -c %s /tmp/arch.json)" = "2636"
+          test "$(sha256sum /tmp/lib.js | cut -d' ' -f1)" = "a17314a17e5a736d1b032e1ace8c2e69614010d682fbdcc4f5d772c8d61acd77"
+          test "$(sha256sum /tmp/news.json | cut -d' ' -f1)" = "10e1f24ee2a328f2270fd068ad14f6cb9a0c25252d2a154ca0497a03e214d945"
+          test "$(sha256sum /tmp/arch.json | cut -d' ' -f1)" = "b3861f0a45c13775e7ff9df805c5b82f5a7dc7d1a398f453d89b926e6b0d1bed"
+          head -c 20 /tmp/lib.js
+          echo
+          head -c 80 /tmp/news.json
+          echo
+          cp /tmp/lib.js music/lib.js
+          cp /tmp/news.json data/news.json
+          cp /tmp/arch.json data/news/2026-12-31.json
+      - name: commit
+        run: |
+          set -euo pipefail
+          git config user.name put-bot
+          git config user.email put-bot@users.noreply.github.com
+          git add music/lib.js data/news.json data/news/2026-12-31.json
+          git commit -m 'daily: refresh music lib and news 2027-01-01'
+          git push
