@@ -14,10 +14,13 @@ jobs:
       - name: fetch and verify
         run: |
           set -e
-          curl -fsSL -o /tmp/lib.js "https://aka.doubaocdn.com/s/klYDUZU6lf"
-          curl -fsSL -o /tmp/news.json "https://aka.doubaocdn.com/s/oMEsKw26Sf"
-          curl -fsSL -o /tmp/arch.json "https://aka.doubaocdn.com/s/2npluS9moz"
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+          curl -fsSL --retry 3 --retry-delay 2 -A "$UA" -o /tmp/lib.js "https://aka.doubaocdn.com/s/klYDUZU6lf"
+          curl -fsSL --retry 3 --retry-delay 2 -A "$UA" -o /tmp/news.json "https://aka.doubaocdn.com/s/oMEsKw26Sf"
+          curl -fsSL --retry 3 --retry-delay 2 -A "$UA" -o /tmp/arch.json "https://aka.doubaocdn.com/s/2npluS9moz"
           ls -l /tmp/lib.js /tmp/news.json /tmp/arch.json
+          stat -c%s /tmp/lib.js /tmp/news.json /tmp/arch.json
+          sha256sum /tmp/lib.js /tmp/news.json /tmp/arch.json
           test "$(stat -c%s /tmp/lib.js)" = "6184"
           test "$(sha256sum /tmp/lib.js | cut -d' ' -f1)" = "44aa4f1f739ef6a63fbd926934fa1a437f76a21b8229095f6fada008ff19cd86"
           test "$(stat -c%s /tmp/news.json)" = "2636"
